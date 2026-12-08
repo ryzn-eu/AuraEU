@@ -1,69 +1,48 @@
-name: Build & Deploy Aura App
+name: Publish APK Release
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      - "v*"
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Versione release (es. v1.0.2)"
+        required: true
+      apk_file:
+        description: "Percorso APK nel repo"
+        required: true
+        default: "dist/app-release.apk"
 
 permissions:
   contents: write
 
 jobs:
-  build-and-deploy:
+  publish-release:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
-
-      - name: Build Signed Release APK & AAB
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Risolvi tag e percorso APK
+        id: meta
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            ./gradlew assembleRelease bundleRelease \
-              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.keystore" \
-              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag_name }}"
+            APK="${{ inputs.apk_file }}"
           else
-            echo "Keystore secret non impostato: avvio build release non firmata"
-            ./gradlew assembleRelease bundleRelease
+            TAG="${GITHUB_REF_NAME}"
+            APK="dist/app-release.apk"
           fi
+          test -f "$APK" || (echo "APK non trovato: $APK" && exit 1)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
 
-      - name: Upload APK and AAB artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: aura-8.2.3-builds
-          path: |
-            app/build/outputs/apk/**/*.apk
-            app/build/outputs/bundle/**/*.aab
-
-      - name: Create GitHub Release (on tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Pubblica GitHub Release con APK
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Release ${{ steps.meta.outputs.tag }}
+          files: ${{ steps.meta.outputs.apk }}
           generate_release_notes: true
