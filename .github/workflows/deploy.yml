@@ -9,7 +9,7 @@ on:
       apk_path:
         description: "Percorso dell'APK nel repo"
         required: true
-        default: "apk/app.apk"
+        default: "apk/europee.aura.horizon.global.apk"
 
 permissions:
   contents: write
@@ -26,6 +26,7 @@ jobs:
         run: |
           if [ ! -f "${{ inputs.apk_path }}" ]; then
             echo "Errore: file ${{ inputs.apk_path }} non trovato"
+            ls -la apk/ || true
             exit 1
           fi
 
