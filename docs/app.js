@@ -10,6 +10,10 @@ if(!window.isSecureContext || window.top!==window.self){
   throw Error('Secure context required');
 }
 function message(text,error=false){
+  if(!$('signin').hidden&&!$('welcome').hidden&&error){
+    $('loginError').textContent=text;$('loginError').hidden=false;$('notice').hidden=true;return;
+  }
+  $('loginError').hidden=true;
   $('notice').textContent=text;
   $('notice').hidden=!text;
   $('notice').className=error?'error':'';
@@ -44,36 +48,40 @@ async function task(label,fn){
     message(err instanceof TypeError?'Connessione non riuscita. Controlla rete e programma di firma. Se il browser blocca il PC, apri il portale locale.':err.message,true);
   }finally{working=false;buttons.forEach(b=>b.disabled=false)}
 }
-async function google(action,body){
-  const cfg=await config;
-  const r=await fetch(identity+'accounts:'+action+'?key='+cfg.apiKey,{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(20000)
-  });
-  if(!r.ok)throw Error('Accesso non riuscito. Verifica Horizon ID, password e stato dell’account.');
-  return await r.json();
+async function afterLogin(account){
+  $('signin').hidden=true;
+  $('logout').hidden=false;
+  clearTimeout(expiry);expiry=setTimeout(logout,55*60*1000);
+  if(!account.verified){
+    $('verify').hidden=false;
+    message('La verifica dell’indirizzo è ancora in sospeso.');return;
+  }
+  session=account.token;
+  $('welcome').hidden=true;$('work').hidden=false;
+  $('code').focus();message('');
+  await bootstrapStatus();
 }
+$('reveal').onchange=()=>{$('password').type=$('reveal').checked?'text':'password'};
 $('signin').onsubmit=e=>{
   e.preventDefault();
   task('Verifica Horizon ID…',async()=>{
     const email=$('email').value.trim().toLowerCase();
     const password=$('password').value;$('password').value='';
-    if(email!=='dev@infohorizon.it')throw Error('Accesso riservato all’account sviluppatore.');
-    const {idToken}=await google('signInWithPassword',{email,password,returnSecureToken:true});
-    if(!idToken)throw Error('Completa il secondo fattore tramite il metodo di accesso del progetto.');
-    const {users}=await google('lookup',{idToken});
-    if(users?.length!==1 || users[0].email!==email || users[0].emailVerified!==true || users[0].disabled)
-      throw Error('Horizon ID richiede un account attivo con indirizzo email verificato.');
-    session=idToken;
-    expiry=setTimeout(logout,55*60*1000);
-    $('welcome').hidden=true;$('work').hidden=false;$('logout').hidden=false;
-    $('code').focus();message('');
-    await bootstrapStatus();
+    $('reveal').checked=false;$('password').type='password';
+    if(!window.HorizonAccess)throw Error('Modulo Firebase non caricato. Ricarica la pagina.');
+    await afterLogin(await HorizonAccess.signIn(await config,email,password));
   });
 };
+$('sendVerify').onclick=()=>task('Invio in corso…',async()=>{
+  await HorizonAccess.send();
+  $('sendVerify').hidden=true;
+  message('Richiesta accettata da Firebase. Controlla la posta e lo spam.');
+});
+$('checkVerify').onclick=()=>task('Controllo verifica…',async()=>afterLogin(await HorizonAccess.check()));
 function logout(){
   clearTimeout(expiry);session='';pairing='';state=null;
   $('signin').reset();$('connect').reset();$('upload').reset();
-  location.reload();
+  HorizonAccess.logout().finally(()=>location.reload());
 }
 $('logout').onclick=logout;
 async function api(action,meta={},blob=new Uint8Array()){

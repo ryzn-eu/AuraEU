@@ -1,0 +1,11 @@
+{
+  "name": "orionplay-horizon-auth",
+  "private": true,
+  "scripts": {
+    "build": "esbuild auth.js --bundle --platform=browser --target=es2020 --format=iife --minify --legal-comments=eof --outfile=../../docs/horizon-auth.js"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "firebase": "13.5.1"
+  }
+}

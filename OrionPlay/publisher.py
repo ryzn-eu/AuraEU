@@ -225,7 +225,8 @@ def handler(publisher,code,authenticate=identity,site=SITE):
             self.respond(204)
 
         def do_GET(self):
-            mime={"/":"text/html; charset=utf-8","/app.js":"text/javascript","/style.css":"text/css","/horizon.json":"application/json","/publisher.pub":"text/plain","/mark.svg":"image/svg+xml","/first-test.json":"application/json"}
+            mime={"/":"text/html; charset=utf-8","/app.js":"text/javascript","/horizon-auth.js":"text/javascript","/style.css":"text/css","/horizon.json":"application/json","/publisher.pub":"text/plain","/mark.svg":"image/svg+xml","/first-test.json":"application/json"}
+            self.path=self.path.split("?",1)[0]
             if self.headers.get("Host")!=LOCAL[7:] or self.path not in mime:return self.respond(404)
             self.respond(200,(site/("index.html" if self.path=="/" else self.path[1:])).read_bytes(),mime[self.path])
 

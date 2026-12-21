@@ -9,7 +9,8 @@ import urllib.request
 
 def check(keys,source,payload,out):
     import base64
-    legit,_=start()
+    fake=secrets.token_urlsafe(28)
+    legit,_=start(fake)
     # The browser uses a disposable, verified account on the official emulator.
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
@@ -28,21 +29,24 @@ def check(keys,source,payload,out):
         server=pub.ThreadingHTTPServer(("127.0.0.1",pub.PORT),pub.handler(a,code,auth))
         threading.Thread(target=server.serve_forever,daemon=True).start()
         with patch.object(pub,"request",read),sync_playwright() as pl:
-            br=pl.chromium.launch(executable_path="/usr/bin/chromium",headless=True,args=["--no-sandbox"])
+            br=pl.chromium.launch(executable_path="/usr/bin/chromium",headless=True,args=["--no-sandbox","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1","--no-proxy-server"])
             page=br.new_page(viewport={"width":1440,"height":920})
+            page.on("requestfailed",lambda req: print("HTTP", req.method,req.url.split("?")[0],req.failure))
             page.set_default_timeout(12000)
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.on("console",lambda msg:print(msg.text[:150]) if msg.type=="error" and "key=" not in msg.text else None)
             def google(route):
                 url=route.request.url
-                headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"Content-Type"}
+                headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"*"}
                 if route.request.method=="OPTIONS":return route.fulfill(status=204,headers=headers)
                 if "projects?" in url:return route.fulfill(json={"projectId":PROJECT},headers=headers)
-                if "signInWithPassword" in url:return route.fulfill(json={"idToken":legit},headers=headers)
-                body=json.loads(real(ID+"accounts:lookup?key=fake",p.canonical({"idToken":legit}),{"Content-Type":"application/json"})[0])
-                route.fulfill(json=body,headers=headers)
-            page.route("https://identitytoolkit.googleapis.com/**",google)
+                action=url.split("accounts:")[-1].split("?")[0]
+                assert action in ("lookup","signInWithPassword")
+                content=route.request.post_data_json
+                if action=="signInWithPassword":assert content["password"]==fake
+                data,_=real(ID+"accounts:"+action+"?key=fake",p.canonical(content),{"Content-Type":"application/json"})
+                route.fulfill(body=data,headers={**headers,"Content-Type":"application/json"})
             def raw(route):
                 url=route.request.url
                 name=url.rsplit("/",1)[1]
@@ -57,14 +61,25 @@ def check(keys,source,payload,out):
                     a.pointer("test",legit,route.request.post_data_json,"null_etag")
                 data,_=a.pointer("test")
                 route.fulfill(body=p.canonical(data),headers=headers)
+            def isolate(route):
+                url=route.request.url
+                if url==pub.LOCAL+"/horizon.json":
+                    return route.fulfill(json={"projectId":"horizon-id-core","apiKey":"fake-emulator-only","databaseURL":pub.CONFIG["databaseURL"]})
+                if url.startswith(pub.LOCAL+"/"):return route.continue_()
+                return route.abort()
+            page.route("**/*",isolate)
+            page.route("https://identitytoolkit.googleapis.com/**",google)
             page.route("https://raw.githubusercontent.com/**",raw)
             page.route("https://horizon-id-core-default-rtdb.europe-west1.firebasedatabase.app/**",database)
             page.goto(pub.LOCAL)
             page.locator("#email").fill(p.ADMIN)
-            page.locator("#password").fill("demo-only")
+            page.locator("#password").fill(fake)
             page.locator("#signin button").click()
             page.on("dialog",lambda dialog:dialog.accept("PUBBLICA STABILE") if dialog.type=="prompt" else dialog.accept())
-            page.locator("#activate").click()
+            try:page.locator("#activate").click(timeout=5000)
+            except Exception:
+                print(page.locator("#notice").inner_text(),page.locator("#loginError").inner_text(),errors)
+                raise
             expect(page.locator("#notice")).to_contain_text("attivo e riletto")
             page.locator("#code").fill(code)
             page.locator("#connect button").click()

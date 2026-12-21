@@ -12,8 +12,8 @@ DB="http://127.0.0.1:9000/orionplay/storeV1/channels/"
 NS=PROJECT+"-default-rtdb"
 
 
-def create(email):
-    password=secrets.token_urlsafe(24)
+def create(email,password=None):
+    password=password or secrets.token_urlsafe(24)
     def call(path,body,admin=False):
         h={"Content-Type":"application/json"}
         if admin:h["Authorization"]="Bearer owner"
@@ -27,12 +27,12 @@ def create(email):
     return call("accounts:signInWithPassword",body)["idToken"]
 
 
-def start():
+def start(password=None):
     assert PROJECT.startswith("demo-")
     pub.request("http://127.0.0.1:9099/emulator/v1/projects/"+PROJECT+"/accounts",headers={"Authorization":"Bearer owner"},method="DELETE")
     for c in p.CHANNELS:
         pub.request(DB+c+".json?ns="+NS,b"null",{"Authorization":"Bearer owner"},"PUT")
-    token=create(p.ADMIN)
+    token=create(p.ADMIN,password)
     other=create("tester@example.com")
     try:pub.identity(other,ID+"accounts:lookup?key=fake",PROJECT)
     except ValueError:pass

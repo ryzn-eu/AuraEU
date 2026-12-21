@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://raw.githubusercontent.com https://horizon-id-core-default-rtdb.europe-west1.firebasedatabase.app http://127.0.0.1:17431; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://raw.githubusercontent.com https://horizon-id-core-default-rtdb.europe-west1.firebasedatabase.app http://127.0.0.1:17431; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>OrionPlay · Console sviluppatori</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
-<script defer src="app.js"></script>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=2">
+<script defer src="horizon-auth.js?v=2"></script><script defer src="app.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -31,12 +31,21 @@
 <form id="signin" class="card">
 <div class="badge"><span class="dot"></span> HORIZON ID</div>
 <h2>Accesso sviluppatore</h2>
-<p>Usa l’account verificato associato al progetto.</p>
-<label>Email<input id="email" name="email" type="email" autocomplete="username" required placeholder="nome@dominio.it"></label>
+<p>Accedi con l’account Horizon ID del progetto <strong>horizon-id-core</strong>.</p>
+<label>Email<input id="email" name="email" type="email" autocomplete="username" required value="dev@infohorizon.it"></label>
 <label>Password<input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Password Horizon ID"></label>
+<label class="check"><input type="checkbox" id="reveal">Mostra password</label>
 <button type="submit" class="primary">Accedi al portale <span>→</span></button>
-<small>La sessione termina alla chiusura della pagina.</small>
+<small><a href="https://ryzn-eu.github.io/Hrzid/" target="_blank" rel="noopener">Apri il sito Horizon ID</a> · Sessione temporanea</small>
+<p role="alert" id="loginError" hidden></p>
 </form>
+<section id="verify" class="card" hidden>
+<div class="badge">HORIZON ID · ACCESSO RIUSCITO</div>
+<h2>Verifica il tuo indirizzo</h2>
+<p>La password è corretta. Per autorizzare la pubblicazione, Firebase richiede la verifica di dev@infohorizon.it. Apri il link ricevuto e poi controlla lo stato qui.</p>
+<button type="button" class="quiet" id="sendVerify">Invia email di verifica</button>
+<button type="button" class="primary" id="checkVerify">Ho verificato l’email</button>
+</section>
 </section>
 <section id="work" hidden>
 <p class="caps">Console sviluppatori &nbsp; / &nbsp; Orion Store</p>

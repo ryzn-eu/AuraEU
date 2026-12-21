@@ -15,7 +15,7 @@ with sync_playwright() as pl:
     page.locator("#signin").wait_for(timeout=10000)
     page.wait_for_load_state("networkidle")
     print(page.locator(".services").inner_text())
-    for name in ("app.js","index.html","style.css","horizon.json","publisher.pub","mark.svg","first-test.json"):
+    for name in ("app.js","horizon-auth.js","index.html","style.css","horizon.json","publisher.pub","mark.svg","first-test.json"):
         r=urllib.request.urlopen(page.url+name,timeout=12); data=r.read()
         print(name,r.status,len(data))
         assert r.status==200 and data==(SITE/name).read_bytes(),name
