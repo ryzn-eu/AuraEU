@@ -1,0 +1,13 @@
+title: OrionPlay
+exclude:
+  - OrionPlay/
+  - Image/
+  - Linux/
+  - OrionOs/
+  - Update/
+  - apk/
+  - exe/
+  - service_worker.js
+  - manifest.json
+  - AuraUpdateRepo.RM
+  - "Una canzone strumentale di Halloween delicata ma movimentata e ballabile orecc - canzone e testi di brottoseba ai-music-generator.ai.mp3"
