@@ -9,3 +9,5 @@ node_modules/
 *.deb
 *.zip
 .venv/
+
+build/

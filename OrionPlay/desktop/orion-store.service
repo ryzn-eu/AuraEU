@@ -1,0 +1,25 @@
+[Unit]
+Description=OrionPlay signed catalog
+After=local-fs.target
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I -B /usr/lib/orionplay/store/agent.py
+User=orionstore
+Group=orionstore
+RuntimeDirectory=orion-store
+StateDirectory=orion-store
+UMask=0022
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+[Install]
+WantedBy=multi-user.target

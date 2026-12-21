@@ -1,0 +1,1 @@
+{"rules":{"orionplay":{"storeV1":{"channels":{"$channel":{".read":true,".write":"auth != null && auth.token.email === 'dev@infohorizon.it' && auth.token.email_verified === true && ($channel === 'test' || $channel === 'stable')"}}}}}}

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+if [ "$1" = configure ]; then
+ if ! getent passwd orionstore >/dev/null; then
+    adduser --system --group --no-create-home --home /var/lib/orion-store --shell /usr/sbin/nologin orionstore
+ fi
+ [ "$(id -u orionstore)" -ne 0 ] && [ "$(id -gn orionstore)" = orionstore ] && [ "$(getent passwd orionstore | cut -d: -f7)" = /usr/sbin/nologin ] || exit 1
+ install -d -m 0755 -o root -g root /etc/orion-store
+ if [ ! -f /etc/orion-store/channel ]; then echo stable >/etc/orion-store/channel; fi
+ deb-systemd-helper enable orion-store.service >/dev/null
+ if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    deb-systemd-invoke restart orion-store.service || echo "Controlla orion-store.service"
+ fi
+fi
