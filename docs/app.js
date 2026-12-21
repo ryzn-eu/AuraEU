@@ -67,6 +67,7 @@ $('signin').onsubmit=e=>{
     expiry=setTimeout(logout,55*60*1000);
     $('welcome').hidden=true;$('work').hidden=false;$('logout').hidden=false;
     $('code').focus();message('');
+    await bootstrapStatus();
   });
 };
 function logout(){
@@ -163,3 +164,33 @@ $('upload').onsubmit=e=>{
   change($('type').value,fields,file,'Inviare '+file.name+' al canale test e attivarlo sulle console di prova?');
 };
 services().catch(()=>message('Configurazione non disponibile. Ricarica il portale.',true));
+async function bootstrapStatus(){
+  try{
+    const url=(await config).databaseURL+'/orionplay/storeV1/channels/test.json';
+    const result=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(9000)});
+    $('bootstrap').hidden=!result.ok||await result.json()!==null;
+  }catch{$('bootstrap').hidden=true}
+}
+$('activate').onclick=()=>{
+  if(!session||!confirm('Attivare solo il primo catalogo di prova su Horizon ID?'))return;
+  task('Verifica del primo catalogo firmato…',async()=>{
+    const cfg=await config;
+    const url=cfg.databaseURL+'/orionplay/storeV1/channels/test.json';
+    const record=await (await fetch('first-test.json',{cache:'no-store'})).json();
+    if(record.channel!=='test'||record.revision!==1||!/^[a-f0-9]{40}$/.test(record.commit))throw Error('Attivazione inattesa');
+    const git='https://raw.githubusercontent.com/ryzn-eu/AuraEU/'+record.commit+'/';
+    const env=await (await fetch(git+'channels/test.json')).json();
+    const data=Uint8Array.from(atob(env.body),c=>c.charCodeAt(0));
+    const hash=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const item=JSON.parse(new TextDecoder().decode(data)).items[0];
+    if(await hash(data)!==record.digest||item.id!=='campo-magnetico'||!/^[a-f0-9]{64}$/.test(item.sha256))throw Error('Catalogo di prova inatteso.');
+    const game=await fetch(git+'blobs/'+item.sha256+'.bin');
+    if(!game.ok||await hash(await game.arrayBuffer())!==item.sha256)throw Error('Prova GitHub non riuscita.');
+    const write=await fetch(url+'?auth='+encodeURIComponent(session),{method:'PUT',headers:{'Content-Type':'application/json','If-Match':'null_etag'},body:JSON.stringify(record),redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'});
+    if(write.status===412){$('bootstrap').hidden=true;throw Error('Il canale risulta già inizializzato. Nessun dato sostituito.')}
+    if(!write.ok)throw Error('Firebase ha rifiutato la scrittura ('+write.status+'). Verifica le regole del solo percorso orionplay/storeV1/channels/test.');
+    const live=await (await fetch(url,{cache:'no-store'})).json();
+    if(live?.signature!==record.signature||live.commit!==record.commit)throw Error('Rilettura pubblica non riuscita.');
+    $('bootstrap').hidden=true;services();message('Catalogo Test r1 attivo e riletto da Firebase. Canale stabile invariato.');
+  });
+};
