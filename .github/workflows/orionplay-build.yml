@@ -1,0 +1,37 @@
+name: OrionPlay PPC64
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'OrionPlay/examples/**'
+      - 'OrionPlay/tools/**'
+      - 'OrionPlay/desktop/**'
+      - 'OrionPlay/tests/**'
+      - '.github/workflows/orionplay-build.yml'
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            OrionPlay
+            docs
+      - name: Toolchain PPC64 big endian
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-powerpc64-linux-gnu libc6-dev-ppc64-cross python3-cryptography qemu-user unzip
+      - name: Compile, package and run the test under QEMU
+        run: |
+          export PATH="/usr/bin:$PATH"
+          OrionPlay/tools/ci-build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orionplay-ppc64
+          path: OrionPlay/build/*.opg
+          if-no-files-found: error
