@@ -1,1 +1,81 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OrionPlay · Portale sviluppatori</title><style>body{background:#091623;color:#e3eff5;font:18px system-ui;margin:12vw}span{color:#61ebcc}</style><span>ORIONPLAY / SVILUPPATORI</span><h1>Configurazione in corso</h1><p>Le pubblicazioni restano disattivate durante la verifica dello store.</p></html>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://raw.githubusercontent.com https://horizon-id-core-default-rtdb.europe-west1.firebasedatabase.app http://127.0.0.1:17431; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>OrionPlay · Console sviluppatori</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><img src="mark.svg" alt="" width="42" height="42">OrionPlay <b>Developer</b></div>
+<nav><a href="https://github.com/ryzn-eu/AuraEU/tree/main/OrionPlay" target="_blank" rel="noopener">Guida e sorgenti ↗</a><button type="button" class="quiet" id="logout" hidden>Esci</button></nav>
+</div></header>
+<main class="wrap">
+<section id="welcome">
+<div class="intro">
+<div class="orbit"><svg viewBox="0 0 530 245" fill="none" aria-hidden="true">
+<defs><radialGradient id="ball" cx=".35" cy=".1" r=".92"><stop stop-color="#6ce8dd"/><stop offset=".35" stop-color="#237791"/><stop offset=".69" stop-color="#102a4a"/><stop offset="1" stop-color="#091322"/></radialGradient><linearGradient id="line"><stop stop-color="#459ec1"/><stop offset=".6" stop-color="#6ff3da"/><stop offset="1" stop-color="#16455d"/></linearGradient></defs>
+<g stroke="#598ea6" opacity=".36" transform="rotate(-19 246 135)"><ellipse cx="246" cy="135" rx="243" ry="68"/><ellipse cx="246" cy="135" rx="210" ry="53"/><ellipse cx="246" cy="135" rx="180" ry="41"/></g>
+<circle cx="238" cy="127" r="93" fill="url(#ball)"/>
+<path d="M149 144C14 219 52 248 257 175S480 36 321 70" stroke="url(#line)" stroke-width="3"/>
+<circle cx="422" cy="91" r="6" fill="#efffff"/><circle cx="80" cy="176" r="3" fill="#68e8de"/><g stroke="#6b99b6"><path d="M49 67h12m-6-6v12m345 92h12m-6-6v12M354 21h7m-3.5-3.5v7"/></g>
+</svg></div>
+<p class="caps">Orion Store &nbsp; / &nbsp; PowerPC 64</p>
+<h1>Da una build<br>alla console<span>.</span></h1>
+<p>Carica giochi, prova gli aggiornamenti del desktop e scegli quando distribuirli alle console.</p>
+</div>
+<form id="signin" class="card">
+<div class="badge"><span class="dot"></span> HORIZON ID</div>
+<h2>Accesso sviluppatore</h2>
+<p>Usa l’account verificato associato al progetto.</p>
+<label>Email<input id="email" name="email" type="email" autocomplete="username" required placeholder="nome@dominio.it"></label>
+<label>Password<input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Password Horizon ID"></label>
+<button type="submit" class="primary">Accedi al portale <span>→</span></button>
+<small>La sessione termina alla chiusura della pagina.</small>
+</form>
+</section>
+<section id="work" hidden>
+<p class="caps">Console sviluppatori &nbsp; / &nbsp; Orion Store</p>
+<div class="row"><h1>Pubblicazioni</h1><a href="https://github.com/ryzn-eu/AuraEU/tree/orionplay-packages" target="_blank" rel="noopener">Ramo pacchetti ↗</a></div>
+<form id="connect" class="card">
+<h2>Collega il PC di firma</h2>
+<p>Avvia <strong>Avvia-Portale.cmd</strong> nel kit privato. Inserisci il codice temporaneo e consenti la connessione locale se il browser lo chiede. Puoi anche aprire il portale dal PC su <a href="http://127.0.0.1:17431/">127.0.0.1:17431</a>.</p>
+<div class="row"><input id="code" aria-label="Codice temporaneo" placeholder="Codice di 16 caratteri" required maxlength="16" minlength="16" autocomplete="off"><button class="primary">Collega</button></div>
+</form>
+<div id="board" hidden>
+<div class="row controls"><div class="switch"><button id="test" aria-pressed="true">Test</button><button id="stable" aria-pressed="false">Stabile</button></div><button id="reload" class="quiet">Aggiorna stato ↻</button></div>
+<div class="stats"><div><small>Revisione GitHub</small><strong id="rev"></strong></div><div><small>Attivazione Firebase</small><strong id="live"></strong></div><div><small>Pacchetti</small><strong id="total"></strong></div></div>
+<div class="columns">
+<section class="card">
+<div class="row"><h2>Catalogo</h2><button class="quiet" type="button" id="sync">Sincronizza</button></div>
+<p id="info"></p>
+<div id="items"></div>
+<form id="restore"><label>Ripristina una revisione precedente</label><div class="row"><input id="number" aria-label="Revisione" required type="number" min="1" placeholder="N. revisione"><button class="quiet">Ripristina</button></div></form>
+</section>
+<form id="upload" class="card">
+<h2>Nuovo pacchetto</h2>
+<label>Contenuto<select id="type"><option value="game">Gioco · .opg</option><option value="desktop">Desktop · shell.py</option></select></label>
+<div class="pair"><label>ID<input id="slug" required pattern="[a-z][a-z0-9\-]{1,39}" placeholder="nome-gioco"></label><label>Versione<input id="version" placeholder="1.0.0" required pattern="[0-9]+\.[0-9]+\.[0-9]+"></label></div>
+<label>Titolo<input id="title" maxlength="52" required placeholder="Nome nello store"></label>
+<label>Pacchetto · massimo 48 MiB<input id="file" type="file" accept=".opg" required></label>
+<label class="check" id="protectLabel"><input type="checkbox" checked id="protect">Cifra il gioco per le console con chiave</label>
+<label class="check" id="consentLabel" hidden><input type="checkbox" id="consent">Autorizzo la pubblicazione del file in chiaro nella repo pubblica.</label>
+<button class="primary" type="submit">Carica su Test <span>↑</span></button>
+</form>
+<form id="release" class="card" hidden>
+<h2>Promuovi da Test</h2>
+<p>Lo store stabile verrà sostituito dall’intero catalogo attivo di test. Le console riceveranno le modifiche alla prossima sincronizzazione.</p>
+<div id="candidate"></div>
+<label class="check"><input type="checkbox" id="tested" required>Ho verificato avvio, gioco, audio, rete e ripristino su Xbox 360.</label>
+<button class="primary">Promuovi catalogo</button>
+</form>
+</div></div></section>
+<p id="notice" role="status" aria-live="polite" hidden></p>
+<section class="services" aria-label="Verifica servizi"><span class="caps">Stato servizi</span><span id="authState">Horizon ID · verifica</span><span id="gitState">GitHub · verifica</span><span id="dbState">Firebase · verifica</span></section>
+</main>
+<footer class="wrap">ORIONPLAY &nbsp; / &nbsp; STORE API 1 <span>Debian ppc64 · Big endian</span></footer>
+</body></html>

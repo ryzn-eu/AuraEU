@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.log
+*.pem
+*.key
+.env*
+uid.txt
+node_modules/
+*.deb
+*.zip
+.venv/
