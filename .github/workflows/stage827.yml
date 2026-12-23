@@ -1,0 +1,28 @@
+name: Stage AuraEU 8.2.7
+on:
+  push:
+    branches: [release-8.2.7]
+    paths: ['release827/**', '.github/workflows/stage827.yml']
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: release827
+          persist-credentials: false
+      - working-directory: release827
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xdelta3
+          apk=europee.aura.horizon.global.apk
+          gh release download 8.2.6 -R "$GITHUB_REPOSITORY" -p "$apk" -O original.apk
+          echo 'df9d8c018df2de1372a838c7949b4bd6bb115cc8c7018187f76cb7278551d6af  original.apk' | sha256sum -c
+          xdelta3 -d -B 350000000 -s original.apk update.delta "$apk"
+          sha256sum -c SHA256SUMS
+          test "$(gh release view 8.2.7 -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          gh release upload 8.2.7 -R "$GITHUB_REPOSITORY" "$apk" *.tar.gz SHA256SUMS
