@@ -1,0 +1,64 @@
+name: Aura Music Android 8.3.5 validation and release
+on:
+  push:
+    branches: [release-8.3.5-android]
+    paths: ['release90/**', '.github/workflows/release90-android.yml']
+permissions:
+  contents: write
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: release90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reconstruct and verify the exact package
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 https://github.com/ryzn-eu/AuraEU/releases/download/8.3.4/europee.aura.horizon.global.apk -o previous.apk
+          echo 'acb6e484fe6834ee80873fe296dec71c1f710e77b5efe13405dc7902ca6e7f1a  previous.apk' | sha256sum -c
+          zstd -d --long=30 --patch-from=previous.apk android.zst -o europee.aura.horizon.global.apk
+          sha256sum -c SHA256SUMS
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs europee.aura.horizon.global.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc'
+          "$tools/aapt2" dump badging europee.aura.horizon.global.apk | grep "name='europee.aura.horizon.global' versionCode='90' versionName='8.3.5'"
+          "$tools/zipalign" -c -P 16 4 europee.aura.horizon.global.apk
+          unzip -tq europee.aura.horizon.global.apk
+      - name: Build separate Android instrumentation APK
+        run: cd test && bash build-test.sh
+      - name: Test upgrade, Quick, PiP and music sheet layering on Android 14
+        run: bash verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Aura-Android-90-validation
+          path: |
+            release90/window.xml
+            release90/overlay.log
+            release90/results.log
+            release90/emulator.log
+            release90/*.png
+      - name: Collect emulator screenshots for review in a separate temporary draft
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="qa-overlay-${GITHUB_RUN_ID}"
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "QA $GITHUB_RUN_ID" --notes "Android emulator review"
+          shopt -s nullglob
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" *.png overlay*.log results*.log window*.xml
+      - name: Publish only after successful validation
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view 8.3.5 -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          gh release upload 8.3.5 -R "$GITHUB_REPOSITORY" europee.aura.horizon.global.apk SHA256SUMS
