@@ -1,0 +1,50 @@
+name: Aura Music Android 8.3.4 validation and release
+on:
+  push:
+    branches: [release-8.3.4-android]
+    paths: ['release89/**', '.github/workflows/release89-android.yml']
+permissions:
+  contents: write
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: release89
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reconstruct and verify the exact package
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 https://github.com/ryzn-eu/AuraEU/releases/download/8.3.3/europee.aura.horizon.global.apk -o previous.apk
+          echo '436a3b4bb549f8c8aec18be36d85be07b28fbf37f45fe7f082bd46f92331e2a0  previous.apk' | sha256sum -c
+          zstd -d --long=30 --patch-from=previous.apk android.zst -o europee.aura.horizon.global.apk
+          sha256sum -c SHA256SUMS
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs europee.aura.horizon.global.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc'
+          "$tools/aapt2" dump badging europee.aura.horizon.global.apk | grep "name='europee.aura.horizon.global' versionCode='89' versionName='8.3.4'"
+          "$tools/zipalign" -c -P 16 4 europee.aura.horizon.global.apk
+          unzip -tq europee.aura.horizon.global.apk
+      - name: Test upgrade, expansion and explicit PiP on Android 14
+        run: bash verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Aura-Android-89-validation
+          path: |
+            release89/window.xml
+            release89/results.log
+            release89/emulator.log
+            release89/*.png
+      - name: Publish only after successful validation
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view 8.3.4 -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          gh release upload 8.3.4 -R "$GITHUB_REPOSITORY" europee.aura.horizon.global.apk SHA256SUMS
