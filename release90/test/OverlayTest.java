@@ -35,6 +35,25 @@ public final class OverlayTest extends Instrumentation {
     private Object sheet() throws Exception {
         return ((Reference<?>)read(type("Beam"),"musicSheet")).get();
     }
+    private void revealCard() throws Exception {
+        for(int i=0;i<5;i++){
+            ui(() -> {
+                View v=(View)read(type("Beam"),"card");
+                if(v!=null && v.isShown() && v.getY()<=v.getRootView().getHeight()*0.6f)card=v;
+            });
+            if(card!=null) {
+                SystemClock.sleep(3500);
+                return;
+            }
+            // Quick starts with recommendations and the live slot is usually below the fold.
+            try(InputStream stream=new ParcelFileDescriptor.AutoCloseInputStream(
+                    getUiAutomation().executeShellCommand("input swipe 500 1450 500 700 650"))){
+                while(stream.read()!=-1) {}
+            }
+            SystemClock.sleep(1700);
+        }
+        throw new AssertionError("Could not scroll the Quick card into view");
+    }
     private void queuePlaceholder() throws Exception {
         Object player=read(read(type("AuraArtist827"),"current"),"player");
         Object metadata=type("ce3").getConstructor().newInstance();
@@ -79,6 +98,8 @@ public final class OverlayTest extends Instrumentation {
                        .addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity=startActivitySync(i);
             SystemClock.sleep(6500);
+            revealCard();
+            capture("before");
             ui(() -> {
                 card=(View)read(type("Beam"),"card");
                 if(card==null || !card.isShown()) throw new AssertionError("Start in Quick with the banner in view");
