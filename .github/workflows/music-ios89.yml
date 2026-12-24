@@ -19,8 +19,16 @@ jobs:
           sparse-checkout: ios89
       - name: Prepare tools
         run: |
-          command -v age || brew install age
-          command -v xcodegen || brew install xcodegen
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 2 --max-time 120 https://github.com/FiloSottile/age/releases/download/v1.2.1/age-v1.2.1-darwin-amd64.tar.gz -o age.tar.gz
+          echo '424e1d64438a730626540b2e01e98d132a64214442ca9465b3e82336d12e633e  age.tar.gz' | shasum -a 256 -c -
+          tar xzf age.tar.gz
+          curl -fsSL --retry 2 --max-time 120 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o xcodegen.zip
+          echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip' | shasum -a 256 -c -
+          unzip -q xcodegen.zip
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Publish one-time public recipient for this run
         env:
           GH_TOKEN: ${{ github.token }}
