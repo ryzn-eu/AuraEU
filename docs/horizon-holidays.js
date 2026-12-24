@@ -75,7 +75,7 @@
   css.rel = "stylesheet";
   css.href = new URL("horizon-holidays.css", base).href;
   const link = document.createElement("a");
-  link.href = "https://wd-globalhorizon.com/santatracker/";
+  link.href = "https://sb-horizon.eu/santatracker/";
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.title = "Santa Tracker";
