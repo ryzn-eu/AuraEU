@@ -33,7 +33,7 @@ test "$(plutil -extract CFBundleIdentifier raw "$plist")" = europee.aura.horizon
 test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 8.3.4
 test "$(plutil -extract CFBundleVersion raw "$plist")" = 89
 test -x "$app/AuraIOS"
-lipo -verify_arch arm64 "$app/AuraIOS"
+xcrun lipo "$app/AuraIOS" -verify_arch arm64
 test -d "$app/Frameworks/Python.framework"
 out="$RUNNER_TEMP/delivery"
 mkdir -p Payload "$out"
