@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+sudo setfacl -m "u:$USER:rw" /dev/kvm
+yes | sdkmanager "platform-tools" "emulator" "system-images;android-34;default;x86_64" > setup.log || test -x "$ANDROID_HOME/emulator/emulator"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd" ANDROID_USER_HOME="$RUNNER_TEMP/avd-home"
+mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+echo no | avdmanager create avd -n aura88 -k "system-images;android-34;default;x86_64" --device pixel_6 --path "$ANDROID_AVD_HOME/aura88.avd" --force
+if ! test -f "$ANDROID_AVD_HOME/aura88.ini"; then
+  printf "avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n" "$ANDROID_AVD_HOME/aura88.avd" > "$ANDROID_AVD_HOME/aura88.ini"
+fi
+emulator -avd aura88 -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+emu=$!
+trap 'tail -20 emulator.log; adb emu kill || true' EXIT
+for i in {1..120}; do
+  kill -0 "$emu"
+  if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+  sleep 2
+done
+pkg=europee.aura.horizon.global
+launch(){ adb shell am start -W -n "$pkg/app.vitune.android.MainActivity"; sleep 6; }
+dump(){ adb shell uiautomator dump /sdcard/window.xml >/dev/null; adb exec-out cat /sdcard/window.xml > window.xml; }
+tap_label(){ local label="$1"; read -r x y <<< "$(python3 - "$label" <<'PY'
+import re,sys,xml.etree.ElementTree as ET
+target=sys.argv[1]
+node=next(n for n in ET.parse("window.xml").iter("node") if target in (n.get("content-desc"),n.get("text")))
+x1,y1,x2,y2=map(int,re.findall(r"\d+",node.get("bounds")))
+print((x1+x2)//2,(y1+y2)//2)
+PY
+)"; adb shell input tap "$x" "$y"; }
+adb shell input keyevent 82
+adb install previous.apk
+launch
+adb shell am force-stop "$pkg"
+adb logcat -c
+adb install -r "$pkg.apk"
+launch
+adb shell dumpsys package "$pkg" | grep 'versionName=8.3.3'
+for i in {1..6}; do
+  dump
+  if grep -q 'Espandi diretta' window.xml && grep -q 'Ricarica diretta' window.xml; then break; fi
+  adb shell input swipe 500 1450 500 700 650
+  sleep 2
+done
+dump
+grep -q 'Ricarica diretta' window.xml
+grep -q 'Espandi diretta' window.xml
+! grep -q 'Apri diretta nel browser' window.xml
+adb exec-out screencap -p > quick.png
+tap_label 'Espandi diretta'
+sleep 3
+dump
+grep -q 'Riduci diretta' window.xml
+adb exec-out screencap -p > fullscreen.png
+tap_label 'Riduci diretta'
+sleep 3
+dump
+grep -q 'Ricarica diretta' window.xml
+if adb shell pm list features | grep -q 'android.software.picture_in_picture';then
+  grep -q 'Picture in Picture' window.xml
+  # The system activity must be normal until the explicit PiP button is used.
+  ! adb shell dumpsys activity activities | grep -iE 'mode=pinned|windowingMode=pinned' | grep -F "$pkg"
+  tap_label 'Picture in Picture'
+  sleep 5
+  adb shell dumpsys activity activities | grep -iE 'mode=pinned|windowingMode=pinned'
+  adb exec-out screencap -p > pip.png
+  launch
+fi
+adb logcat -d -s AuraBeam AndroidRuntime > results.log
+! grep -q 'FATAL EXCEPTION' results.log
+adb shell pidof "$pkg"

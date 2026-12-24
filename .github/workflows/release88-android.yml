@@ -1,0 +1,54 @@
+name: Aura Music Android 8.3.3 validation and release
+on:
+  push:
+    branches: [release-8.3.3-android]
+    paths: ['release88/**', '.github/workflows/release88-android.yml']
+permissions:
+  contents: write
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: release88
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reconstruct and verify the exact package
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 https://github.com/ryzn-eu/AuraEU/releases/download/8.3.0/europee.aura.horizon.global.apk -o previous.apk
+          echo 'aaf2393fa166a74651dc7c9e89bedbb7e50c5b89b543a807cd2fc7c951480a40  previous.apk' | sha256sum -c
+          cat android.zst.part* > android.zst
+          zstd -d --long=30 --patch-from=previous.apk android.zst -o europee.aura.horizon.global.apk
+          sha256sum -c SHA256SUMS
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs europee.aura.horizon.global.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc'
+          "$tools/aapt2" dump badging europee.aura.horizon.global.apk | grep "name='europee.aura.horizon.global' versionCode='88' versionName='8.3.3'"
+          "$tools/zipalign" -c -P 16 4 europee.aura.horizon.global.apk
+          unzip -tq europee.aura.horizon.global.apk
+      - name: Test upgrade, expansion and explicit PiP on Android 14
+        run: bash verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Aura-Android-88-validation
+          path: |
+            release88/window.xml
+            release88/results.log
+            release88/emulator.log
+            release88/*.png
+      - name: Publish only after successful validation
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view 8.3.3 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "La release 8.3.3 esiste già; non sovrascrivere."
+            exit 1
+          fi
+          gh release create 8.3.3 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Aura Music 8.3.3 (88) · Android" --notes-file notes.md europee.aura.horizon.global.apk SHA256SUMS
