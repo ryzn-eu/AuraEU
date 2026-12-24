@@ -1,0 +1,88 @@
+:host {
+  all: initial;
+  position: fixed;
+  inset: auto max(16px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) auto;
+  z-index: 90;
+  pointer-events: none;
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+  font:
+    600 14px/1.4 system-ui,
+    sans-serif;
+  color: white;
+}
+[hidden] {
+  display: none !important;
+}
+div,
+aside {
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  background: linear-gradient(120deg, #0d3940, #102039);
+  box-shadow: 0 6px 24px #020f2b38;
+  border: 1px solid #ffffff45;
+  border-radius: 32px;
+}
+aside {
+  max-width: min(310px, calc(100vw - 80px));
+  padding: 12px 8px 12px 18px;
+  gap: 10px;
+  border-radius: 18px;
+  border-inline-start: 4px solid #ffd78c;
+}
+aside[dir="rtl"] {
+  padding: 12px 18px 12px 8px;
+}
+a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  text-decoration: none;
+  padding: 6px 4px 6px 8px;
+  border-radius: 28px;
+}
+a span {
+  font-size: 25px;
+}
+a:hover {
+  color: #ffdc91;
+}
+button {
+  color: white;
+  font: 22px system-ui;
+  background: none;
+  border: 0;
+  border-radius: 24px;
+  cursor: pointer;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  margin-right: 3px;
+}
+button:hover {
+  background: #ffffff20;
+}
+:focus-visible {
+  outline: 3px solid #ffd78c;
+}
+@media (max-width: 700px) {
+  :host {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    right: 10px;
+  }
+  strong {
+    display: none;
+  }
+  aside {
+    font-size: 13px;
+  }
+}
+@media print {
+  :host {
+    display: none;
+  }
+}
