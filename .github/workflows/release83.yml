@@ -1,0 +1,26 @@
+name: Publish verified 8.2.8 packages
+on:
+  push:
+    branches: [release-8.2.8]
+    paths: ['.github/workflows/release83.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: release83
+      - working-directory: release83
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat android.part-* > europee.aura.horizon.global.apk
+          cat ios.part-* > AuraMusic-8.2.8-83-test.ipa
+          sha256sum -c SHA256SUMS
+          test "$(gh release view 8.2.8 --json isDraft --jq .isDraft)" = true
+          gh release upload 8.2.8 *.apk *.ipa *.gz SHA256SUMS
+          gh release edit 8.2.8 --target "$GITHUB_SHA" --draft=false --latest
