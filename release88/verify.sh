@@ -11,7 +11,7 @@ if ! test -f "$ANDROID_AVD_HOME/aura88.ini"; then
 fi
 emulator -avd aura88 -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
 emu=$!
-trap 'tail -20 emulator.log; adb emu kill || true' EXIT
+trap 'adb logcat -d -s AuraBeam AndroidRuntime > results.log || true; adb exec-out screencap -p > final.png || true; tail -20 emulator.log; adb emu kill || true' EXIT
 for i in {1..120}; do
   kill -0 "$emu"
   if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
@@ -28,16 +28,44 @@ x1,y1,x2,y2=map(int,re.findall(r"\d+",node.get("bounds")))
 print((x1+x2)//2,(y1+y2)//2)
 PY
 )"; adb shell input tap "$x" "$y"; }
+dismiss_onboarding(){
+  # The app opens its legitimate battery-optimization consent sheet on first use.
+  for i in {1..5}; do
+    dump
+    if grep -q 'text="CONSENTI"' window.xml; then
+      tap_label 'CONSENTI'
+      sleep 2
+    elif grep -q 'text="Allow"' window.xml; then
+      tap_label 'Allow'
+      sleep 2
+    elif grep -q 'text="Consenti"' window.xml; then
+      tap_label 'Consenti'
+      sleep 2
+    elif grep -q 'text="ALLOW"' window.xml; then
+      tap_label 'ALLOW'
+      sleep 2
+    elif grep -q 'text="Allow app to run in background"' window.xml; then
+      adb shell input keyevent 4
+      sleep 2
+    else
+      return 0
+    fi
+  done
+  dump
+}
 adb shell input keyevent 82
 adb install previous.apk
 launch
+dismiss_onboarding
 adb shell am force-stop "$pkg"
 adb logcat -c
 adb install -r "$pkg.apk"
 launch
+dismiss_onboarding
 adb shell dumpsys package "$pkg" | grep 'versionName=8.3.3'
 for i in {1..6}; do
   dump
+  echo "Search Quick card attempt $i"
   if grep -q 'Espandi diretta' window.xml && grep -q 'Ricarica diretta' window.xml; then break; fi
   adb shell input swipe 500 1450 500 700 650
   sleep 2
