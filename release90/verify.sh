@@ -11,7 +11,7 @@ if ! test -f "$ANDROID_AVD_HOME/aura90.ini"; then
 fi
 emulator -avd aura90 -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
 emu=$!
-trap 'adb logcat -d -s AuraBeam AndroidRuntime > results.log || true; adb exec-out screencap -p > final.png || true; tail -20 emulator.log; adb emu kill || true' EXIT
+trap 'adb logcat -d --pid="$(adb shell pidof -s "$pkg" | tr -d "\r")" -s AuraBeam AndroidRuntime > results.log || true; adb exec-out screencap -p > final.png || true; tail -20 emulator.log; adb emu kill || true' EXIT
 for i in {1..120}; do
   kill -0 "$emu"
   if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
@@ -19,7 +19,19 @@ for i in {1..120}; do
 done
 pkg=europee.aura.horizon.global
 launch(){ adb shell am start -W -n "$pkg/app.vitune.android.MainActivity"; sleep 6; }
-dump(){ adb shell uiautomator dump /sdcard/window.xml >/dev/null; adb exec-out cat /sdcard/window.xml > window.xml; }
+dump(){
+  local attempt
+  for attempt in {1..5}; do
+    if adb shell uiautomator dump "/sdcard/probe-$attempt.xml" >/dev/null &&
+       adb exec-out cat "/sdcard/probe-$attempt.xml" > window.xml &&
+       grep -q '</hierarchy>' window.xml; then
+      adb shell rm -f "/sdcard/probe-$attempt.xml"
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
 tap_label(){ local label="$1"; read -r x y <<< "$(python3 - "$label" <<'PY'
 import re,sys,xml.etree.ElementTree as ET
 target=sys.argv[1]
@@ -94,7 +106,7 @@ if adb shell pm list features | grep -q 'android.software.picture_in_picture';th
   adb exec-out screencap -p > pip.png
   launch
 fi
-adb logcat -d -s AuraBeam AndroidRuntime > results.log
+adb logcat -d --pid="$(adb shell pidof -s "$pkg" | tr -d "\r")" -s AuraBeam AndroidRuntime > results.log
 ! grep -q 'FATAL EXCEPTION' results.log
 adb shell pidof "$pkg"
 # The test-only instrumentation uses the installed package and the real player sheet.
@@ -106,5 +118,5 @@ for name in mini music restored failed; do
   if test -f "shots/$name.png";then cp "shots/$name.png" .;fi
 done
 grep -q 'OVERLAY_TEST_OK' overlay.log
-adb logcat -d -s AuraBeam AndroidRuntime > results.log
+adb logcat -d --pid="$(adb shell pidof -s "$pkg" | tr -d "\r")" -s AuraBeam AndroidRuntime > results.log
 if grep -q 'FATAL EXCEPTION' results.log;then tail -40 results.log; exit 1;fi
