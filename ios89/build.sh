@@ -26,19 +26,19 @@ if [[ "$1" == tests ]]; then
   exit 0
 fi
 [[ "$1" == device ]]
-check device xcodebuild -quiet -project AuraIOS.xcodeproj -scheme AuraIOS -configuration Release -destination 'generic/platform=iOS' -derivedDataPath device-build CURRENT_PROJECT_VERSION=89 CODE_SIGNING_ALLOWED=NO build
+check device xcodebuild -quiet -project AuraIOS.xcodeproj -scheme AuraIOS -configuration Release -destination 'generic/platform=iOS' -derivedDataPath device-build CURRENT_PROJECT_VERSION=90 CODE_SIGNING_ALLOWED=NO build
 app=device-build/Build/Products/Release-iphoneos/AuraIOS.app
 plist="$app/Info.plist"
 test "$(plutil -extract CFBundleIdentifier raw "$plist")" = europee.aura.horizon.ios
-test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 8.3.4
-test "$(plutil -extract CFBundleVersion raw "$plist")" = 89
+test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 8.3.5
+test "$(plutil -extract CFBundleVersion raw "$plist")" = 90
 test -x "$app/AuraIOS"
 xcrun lipo "$app/AuraIOS" -verify_arch arm64
 test -d "$app/Frameworks/Python.framework"
 out="$RUNNER_TEMP/delivery"
 mkdir -p Payload "$out"
 ditto "$app" Payload/AuraIOS.app
-zip -qry "$out/AuraMusic-8.3.4-89-test.ipa" Payload
+zip -qry "$out/AuraMusic-8.3.5-90-test.ipa" Payload
 cd "$out"
-unzip -tq AuraMusic-8.3.4-89-test.ipa
-shasum -a 256 AuraMusic-8.3.4-89-test.ipa > AuraMusic-8.3.4-89-test.sha256
+unzip -tq AuraMusic-8.3.5-90-test.ipa
+shasum -a 256 AuraMusic-8.3.5-90-test.ipa > AuraMusic-8.3.5-90-test.sha256

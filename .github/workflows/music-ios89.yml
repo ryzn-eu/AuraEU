@@ -1,16 +1,15 @@
-name: Aura Music 8.3.4 (89) • iPhone and Horizon Engine
+name: Aura Music 8.3.5 (90) • iPhone and Horizon Engine
 on:
   push:
-    branches: [release-8.3.4-ios]
+    branches: [release-8.3.5-ios]
     paths: ['.github/workflows/music-ios89.yml', 'ios89/build.sh']
 permissions:
   contents: write
-  actions: read
 jobs:
   package:
     if: github.repository == 'ryzn-eu/AuraEU' && github.event.repository.private == false
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 35
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
     steps:
@@ -51,31 +50,15 @@ jobs:
           done
           age -d -i identity -o input.tgz delivery.age
           rm -f identity
-          echo 'ac938fbbcb4be3a68c372674d7a2ce5484919e1e84917b46a712b6245b28c381  input.tgz' | shasum -a 256 -c -
+          echo 'fab50810e5ba0bf78fa1f5f289f85bcacaa0b96e01478c4473fa61273f574c36  input.tgz' | shasum -a 256 -c -
           mkdir -p project
           cd project
           tar xzf ../input.tgz
           unzip -q ../previous.ipa 'Payload/AuraIOS.app/Tracker/*'
           mv Payload/AuraIOS.app/Tracker AuraIOS/Resources/
           shasum -a 256 -c resources.sha >/dev/null
-      - name: Require passed iPhone tests for the identical archive
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          prior=868880596967a7de5d7fe29a6ceadc5765f0f32c
-          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/159745033140" > "$RUNNER_TEMP/qa.json"
-          jq -e --arg sha "$prior" '.head_sha==$sha and .run_id==51677644714 and
-            any(.steps[]; .number==5 and .conclusion=="success") and
-            any(.steps[]; .number==6 and .name=="Run Swift, audio, simulator, navigation and player checks" and .conclusion=="success")' "$RUNNER_TEMP/qa.json"
-          digest=$(shasum -a 256 "$RUNNER_TEMP/input.tgz" | cut -d' ' -f1)
-          gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/music-ios89.yml?ref=$prior" -H 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/tested.yml"
-          grep -F "$digest  input.tgz" "$RUNNER_TEMP/tested.yml"
-      - name: Restore verified device dependencies and generate Xcode project
-        run: |
-          cd "$RUNNER_TEMP/project/AuraIOS"
-          bash Resolver/prepare.sh
-          xcodegen generate
+      - name: Run Swift, audio, simulator, navigation and player checks
+        run: bash ios89/build.sh tests
       - name: Compile device app and validate IPA
         run: bash ios89/build.sh device
       - name: Attach verified iOS build to the existing release
@@ -84,4 +67,4 @@ jobs:
         run: |
           set -eu
           cd "$RUNNER_TEMP/delivery"
-          gh release upload 8.3.4 -R "$GITHUB_REPOSITORY" AuraMusic-8.3.4-89-test.ipa AuraMusic-8.3.4-89-test.sha256
+          gh release upload 8.3.5 -R "$GITHUB_REPOSITORY" AuraMusic-8.3.5-90-test.ipa AuraMusic-8.3.5-90-test.sha256
