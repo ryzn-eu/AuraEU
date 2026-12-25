@@ -82,6 +82,37 @@ public final class OverlayTest extends Instrumentation {
                 throw new AssertionError("Unexpected sheet/card state at "+stage);
         });
     }
+    private View find(View view,String label){
+        if(label.equals(view.getContentDescription()) && view.isShown()) return view;
+        if(view instanceof android.view.ViewGroup){
+            android.view.ViewGroup group=(android.view.ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                View found=find(group.getChildAt(i),label);
+                if(found!=null)return found;
+            }
+        }
+        return null;
+    }
+    private void liveControls() throws Exception {
+        ui(()->{
+            if(activity.isInPictureInPictureMode() || find(card,"Ricarica diretta")==null)
+                throw new AssertionError("Invalid Quick controls");
+            find(card,"Espandi diretta").performClick();
+        });
+        SystemClock.sleep(2500);
+        capture("fullscreen");
+        ui(()->{
+            Dialog dialog=(Dialog)read(card,"expanded");
+            find(dialog.getWindow().getDecorView(),"Riduci diretta").performClick();
+        });
+        SystemClock.sleep(2500);
+        if(activity.getPackageManager().hasSystemFeature("android.software.picture_in_picture")){
+            ui(()->find(card,"Picture in Picture").performClick());
+            SystemClock.sleep(4000);
+            if(!activity.isInPictureInPictureMode())throw new AssertionError("Missing PiP");
+            capture("pip");
+        }
+    }
     private void capture(String stage) throws Exception {
         Bitmap b=getUiAutomation().takeScreenshot();
         try(FileOutputStream file=new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null),stage+".png"))) {
@@ -118,6 +149,7 @@ public final class OverlayTest extends Instrumentation {
                 check("closed",false);
                 capture("restored");
             }
+            liveControls();
             code=Activity.RESULT_OK;
             trace.append("OVERLAY_TEST_OK");
         } catch(Throwable t) {
