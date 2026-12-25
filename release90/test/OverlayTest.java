@@ -35,8 +35,26 @@ public final class OverlayTest extends Instrumentation {
     private Object sheet() throws Exception {
         return ((Reference<?>)read(type("Beam"),"musicSheet")).get();
     }
+    private void consentOnEmulator(){
+        for(int i=0;i<6;i++){
+            android.view.accessibility.AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow();
+            if(root==null){SystemClock.sleep(1200);continue;}
+            boolean clicked=false;
+            for(String label:new String[]{"CONSENTI","Consenti","Allow","ALLOW"}){
+                for(android.view.accessibility.AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(label)){
+                    if(!label.equals(String.valueOf(n.getText()))) continue;
+                    while(n!=null && !n.isClickable())n=n.getParent();
+                    if(n!=null) clicked=n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+                    if(clicked)break;
+                }
+                if(clicked)break;
+            }
+            if(!clicked)return;
+            SystemClock.sleep(2500);
+        }
+    }
     private void revealCard() throws Exception {
-        for(int i=0;i<5;i++){
+        for(int i=0;i<10;i++){
             ui(() -> {
                 View v=(View)read(type("Beam"),"card");
                 if(v!=null && v.isShown() && v.getY()<=v.getRootView().getHeight()*0.6f)card=v;
@@ -129,6 +147,7 @@ public final class OverlayTest extends Instrumentation {
                        .addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity=startActivitySync(i);
             SystemClock.sleep(6500);
+            consentOnEmulator();
             revealCard();
             capture("before");
             ui(() -> {
