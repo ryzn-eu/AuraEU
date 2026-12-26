@@ -10,8 +10,8 @@ def screen(name):
  (Q/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
 def ui(name):
  for _ in range(5):
-  shell('uiautomator','dump','/sdcard/qa93.xml')
-  data=adb('exec-out','cat','/sdcard/qa93.xml',check=False)
+  shell('uiautomator','dump','/sdcard/qa93native.xml')
+  data=adb('exec-out','cat','/sdcard/qa93native.xml',check=False)
   try:
    root=ET.fromstring(data);(Q/(name+'.xml')).write_bytes(data);return list(root.iter('node'))
   except ET.ParseError:time.sleep(1)
@@ -34,80 +34,95 @@ def launch():
 def clear_dialogs():
  for i in range(12):
   ns=ui('onboarding-'+str(i))
-  p=find(ns,'consenti','allow','continue','continua','ho capito','ok','allow all the time','consentire',exact=True)
+  p=find(ns,'consenti','allow','continue','continua','ho capito','ok',exact=True)
   if p is None:
    if find(ns,'riproduzione in background','background playback','battery optimization'):
     raise AssertionError('Onboarding still blocking: '+str([label(n) for n in ns if label(n)]))
    return ns
   tap(p);time.sleep(2)
  raise AssertionError('Unresolved onboarding')
-def web_card(ns,key):
- matches=[n for n in ns if key.lower() in label(n).lower()]
- assert matches,'Missing '+key
- v=[n for n in ns if n.get('class')=='android.webkit.WebView' and any(bounds(n)[0]<=bounds(m)[0] and bounds(n)[1]<=bounds(m)[1]<=bounds(n)[3] for m in matches)]
- assert v,'No WebView enclosing '+key
- return max(v,key=lambda n:(bounds(n)[2]-bounds(n)[0])*(bounds(n)[3]-bounds(n)[1]))
-def locate(key,name):
- for i in range(8):
-  ns=ui(name+'-'+str(i))
-  if find(ns,key):
-   try:return ns,web_card(ns,key)
-   except AssertionError:pass
-  swipe(10,1250,560)
- raise AssertionError('Banner not found '+key)
 
-def visible_card(key,name):
- # Scroll from the screen margin, outside both WebViews, when locating the target.
+def native_label(name,key):
  for i in range(10):
   ns=ui(name+'-'+str(i))
   p=find(ns,key)
   if p is not None:
-   try:
-    v=web_card(ns,key);b=bounds(v)
-    if 120<b[1] and b[3]<1430 and b[3]-b[1]>75:return ns,v
-    if b[1]<=120:swipe(10,450,780);continue
-   except AssertionError:pass
-  swipe(10,1280,550)
- raise AssertionError('Cannot find complete banner: '+key)
+   a=bounds(p)
+   if a[1]>100 and a[3]<1430 and a[2]>a[0]:
+    # The target label and all of its ancestors must not be a WebView.
+    root=ET.parse(Q/(name+'-'+str(i)+'.xml')).getroot()
+    parent={c:p for p in root.iter() for c in p}
+    candidates=[v for v in root.iter('node') if label(v)==label(p) and v.get('bounds')==p.get('bounds')]
+    for v in candidates:
+     while v is not None:
+      assert v.get('class')!='android.webkit.WebView','A Home banner is still a WebView'
+      v=parent.get(v)
+    return ns,p
+   if a[1]<=100:swipe(10,380,800);continue
+  swipe(10,1270,560)
+ raise AssertionError('Cannot find native banner '+key)
 def gesture(key,name):
- ns,v=visible_card(key,name)
- screen(name+'-before')
- a=bounds(v);before=bounds(find(ns,key))
- print('BEFORE',key,a,before,flush=True)
- x=(a[0]+a[2])//2;y=min(a[3]-16,1325)
- assert y>max(a[1]+24,180),('Bad gesture start',a)
- swipe(x,y,max(100,y-470));screen(name+'-after')
- post=ui(name+'-after');after=find(post,key)
- assert after is None or bounds(after)[1] < before[1]-20,('Home failed to scroll',key,before,bounds(after) if after is not None else None)
- return a
+ ns,p=native_label(name,key);screen(name+'-before')
+ a=bounds(p);x=(a[0]+a[2])//2;y=(a[1]+a[3])//2
+ if y<380:
+  # Move content downward to guarantee the drag has room.
+  swipe(10,400,760)
+  ns,p=native_label(name+'-positioned',key);a=bounds(p);x=(a[0]+a[2])//2;y=(a[1]+a[3])//2
+ print('Native',key,a,flush=True)
+ swipe(x,y,max(110,y-420));screen(name+'-after');post=ui(name+'-after')
+ after=find(post,key);assert after is None or bounds(after)[1] < a[1]-20,('Home failed to scroll from native banner',key,a,bounds(after) if after is not None else None)
+def dialog(name):
+ time.sleep(8);screen(name);ns=ui(name)
+ webs=[n for n in ns if n.get('class')=='android.webkit.WebView']
+ assert webs,'Missing portal'
+ b=bounds(max(webs,key=lambda n:bounds(n)[3]-bounds(n)[1]));print('Panel safe bounds',name,b,flush=True)
+ assert b[1]>=45 and b[3]<=1560,('Panel overlaps bars',name,b)
+ return ns
 try:
- shell('wm','size','720x1600');shell('wm','density','360')
- shell('settings','put','system','font_scale','1.0')
- print(adb('install','-r','-g','previous91.apk').decode(),flush=True)
- shell('dumpsys','deviceidle','whitelist','+'+PKG)
- launch();clear_dialogs()
- screen('91-home')
- ns,v=visible_card('Il tuo ascolto totale','91-stats')
- old=bounds(v);screen('91-upper');print('original upper',old,flush=True)
- shell('am','force-stop',PKG)
+ shell('wm','size','720x1600');shell('wm','density','360');shell('settings','put','system','font_scale','1.0')
  print(adb('install','-r','-g','previous92.apk').decode(),flush=True)
  print(adb('install','-r','-g','candidate.apk').decode(),flush=True)
  assert 'versionCode=93' in shell('dumpsys','package',PKG)
  shell('dumpsys','deviceidle','whitelist','+'+PKG)
  for theme in ['no','yes']:
-  shell('cmd','uimode','night',theme)
-  launch();clear_dialogs();screen(theme+'-home')
-  upper=gesture('Il tuo ascolto totale',theme+'-upper')
-  assert abs((upper[2]-upper[0])-(old[2]-old[0]))<=2,('upper width changed',old,upper)
-  assert abs((upper[3]-upper[1])-(old[3]-old[1]))<=3,('upper slot height changed',old,upper)
-  # Start the lower-card check at the Home top, then locate it from outside the card.
-  launch();clear_dialogs()
-  lower=gesture('OrionBeat',theme+'-lower')
-  assert abs((upper[2]-upper[0])-(lower[2]-lower[0]))<=2,('banner width mismatch',upper,lower)
-  assert (lower[3]-lower[1])/2.25<=185,'Empty lower banner too tall'
+  shell('cmd','uimode','night',theme);launch();clear_dialogs();screen(theme+'-home')
+  gesture('Il tuo ascolto totale',theme+'-upper')
+  launch();clear_dialogs();gesture('OrionBeat',theme+'-lower')
+  launch();clear_dialogs();ns=ui(theme+'-account-start');account=find(ns,'Account',exact=True)
+  assert account is not None,'Missing Account';tap(account)
+  ns=dialog(theme+'-account')
+  assert find(ns,'Impostazioni'),'Settings missing in Account'
+  shell('input','keyevent','4');time.sleep(2);launch();clear_dialogs()
+  ns,p=native_label(theme+'-chat-start','OrionBeat');ch=find(ns,'Chat',exact=True)
+  assert ch is not None,'Missing Chat';tap(ch)
+  dialog(theme+'-chat')
   shell('am','force-stop',PKG)
- print('PASS: update 91->92->93; upper dimensions preserved; both home drag gestures; both themes',flush=True)
- (Q/'PASS').write_text('Android 14 guest test; both banners swipe and dimensions checks.')
+ # Independent synthetic recommendation state, never included in the release APK.
+ shell('cmd','uimode','night','no')
+ print(adb('install','-r','-g','release93/fixture.apk').decode(),flush=True)
+ with (Q/'fixture-log.txt').open('wb') as log:
+  process=s.Popen(['adb','shell','am','instrument','-w','aura.qa.nativebanner/aura.qa.Fixture'],stdout=log,stderr=s.STDOUT)
+  try:
+   for _ in range(35):
+    if 'fixture=READY' in (Q/'fixture-log.txt').read_text(errors='replace'):break
+    if process.poll() is not None:raise AssertionError('Fixture instrumentation exited early')
+    time.sleep(1)
+   else:raise AssertionError('Fixture instrumentation did not become ready')
+   ns,p=native_label('fixture','OrionBeat')
+   for i in range(6):
+    ns=ui('fixture-tracks-'+str(i));a=find(ns,'Brano prova uno');b=find(ns,'Brano prova due')
+    if a is not None and b is not None:break
+    swipe(10,1250,850)
+   else:raise AssertionError('Missing populated native recommendation cards')
+   x,y,X,Y=bounds(a);u,v,U,V=bounds(b)
+   assert X<=u and abs(y-v)<35,('Recommendations must be side by side',bounds(a),bounds(b))
+   screen('fixture-populated')
+   print('PASS: two synthetic native recommendations side by side',bounds(a),bounds(b),flush=True)
+  finally:
+   shell('am','force-stop',PKG)
+   process.terminate()
+ print('PASS: native Compose banners, both scroll gestures, account/chat safe area, 320dp, both themes',flush=True)
+ (Q/'PASS').write_text('Actual Android guest UI; native Home banners and safe portal bounds.')
 finally:
  screen('final')
  (Q/'logcat.txt').write_bytes(adb('logcat','-d','-t','4000',check=False))

@@ -1,4 +1,4 @@
-name: Android 8.4.2 · Verify banner restoration
+name: Android 8.4.2 · Verify native Home cards
 on:
   push:
     branches: [release-8.4.2-android]
@@ -18,10 +18,10 @@ jobs:
           echo '06789ba9eaa27274deffbe047da74efde97ad4b4111291296e5771d3e78746a6  previous91.apk' | sha256sum -c
           curl --retry 3 -fL 'https://github.com/ryzn-eu/AuraEU/releases/download/8.4.1/europee.aura.horizon.global.apk' -o previous92.apk
           echo '60da04b05786553042b875cda401367f9a519a186762b3d5108a4673d7280232  previous92.apk' | sha256sum -c
-          cat release93/delta/chunk-* > delta.zst
-          echo '631645ffeab2ac3bc2061fe70df7cfd7b17d7e45c83f3c96682e724be45192e0  delta.zst' | sha256sum -c
+          cat release93/native-delta/chunk-* > delta.zst
+          echo '59ff679daf3c2df8fdeb6117aee62407b22cff99c84e7295adea22363e548cad  delta.zst' | sha256sum -c
           zstd -d --long=30 --patch-from=previous92.apk delta.zst -o candidate.apk
-          echo 'c7a84970917977cd2f9af7c6924a06f9ab3d3c2caf6b3cff56c91c7aad12197d  candidate.apk' | sha256sum -c
+          echo '0cdc928fac0d1bad2abc1a55d420a5c523a3ea5c3be3a37466d282d2ce01febf  candidate.apk' | sha256sum -c
           unzip -tq candidate.apk
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$apksigner" verify --print-certs candidate.apk | tee qa/signature.txt
@@ -44,6 +44,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android93-diagnostics
+          name: android93-native-diagnostics
           path: qa/
           if-no-files-found: warn
