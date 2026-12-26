@@ -1,0 +1,50 @@
+name: Aura Music 8.4.0 (91) · Android and iPhone release
+on:
+  push:
+    branches: [release-8.4.0-android]
+    paths: ['.github/workflows/release91.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    if: github.repository == 'ryzn-eu/AuraEU'
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apk
+          persist-credentials: false
+      - name: Validate and publish Android
+        working-directory: apk
+        run: |
+          set -euo pipefail
+          echo '06789ba9eaa27274deffbe047da74efde97ad4b4111291296e5771d3e78746a6  europee.aura.horizon.global.apk' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          apk=europee.aura.horizon.global.apk
+          apksigner verify --print-certs "$apk" | grep a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc
+          zipalign -c -P 16 4 "$apk"
+          aapt2 dump badging "$apk" > badging.txt
+          grep "name='europee.aura.horizon.global' versionCode='91' versionName='8.4.0'" badging.txt
+          if ! gh release view 8.4.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = 8.3.5
+            gh release create 8.4.0 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title 'Aura Music 8.4.0 (91) · Android' --notes 'Account Horizon e Horizon ID, Aura Artist, ore di ascolto e OrionBeat. Accesso gratuito fino al 9 gennaio 2027 incluso. Dal 10 gennaio alle 00.00 in Italia è richiesta la licenza Aura+. Per configurare l’account occorre una connessione a Internet.
+
+          APK di prova firmato con la AOSP TestKey pubblica della versione precedente. Scarica i file esclusivamente da questa release e confronta SHA256SUMS. Verifiche di compilazione e integrità completate. Test su dispositivi fisici ancora da eseguire.' "$apk" SHA256SUMS
+          fi
+          test "$(gh release view 8.4.0 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[]|select(.name=="europee.aura.horizon.global.apk")|.size')" = 42344906
+      - name: Validate and attach iPhone build from the trusted macOS job
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17936097282/zip" > verified.zip
+          echo '5b6ea218f86ca498a82582e5d639b838285e487e6e312c6e375bddda93d28096  verified.zip' | sha256sum -c -
+          unzip -q verified.zip
+          sha256sum -c AuraMusic-8.4.0-91-test.sha256
+          unzip -tq AuraMusic-8.4.0-91-test.ipa
+          gh release upload 8.4.0 -R "$GITHUB_REPOSITORY" AuraMusic-8.4.0-91-test.ipa AuraMusic-8.4.0-91-test.sha256
+          gh release view 8.4.0 -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.txt
+          printf '\nIPA arm64 senza firma Apple, da firmare prima dell’installazione. Verifica il file .sha256 allegato.\n' >> notes.txt
+          gh release edit 8.4.0 -R "$GITHUB_REPOSITORY" --title 'Aura Music 8.4.0 (91) · Android e iOS' --notes-file notes.txt
