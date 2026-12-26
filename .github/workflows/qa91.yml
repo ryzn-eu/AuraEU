@@ -1,0 +1,33 @@
+name: Aura Music 91 account check on Android 14
+on:
+  push:
+    branches: [release-8.4.0-android]
+    paths: ['verify91/**', '.github/workflows/qa91.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: verify91
+          persist-credentials: false
+      - name: Install release 90, upgrade and open the mobile account
+        working-directory: verify91
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/ryzn-eu/AuraEU/releases/download/8.3.5/europee.aura.horizon.global.apk -o previous.apk
+          curl -fsSL --retry 3 https://github.com/ryzn-eu/AuraEU/releases/download/8.4.0/europee.aura.horizon.global.apk -o europee.aura.horizon.global.apk
+          echo '9e525a9ee7d43fb92a9448fc00dd1ed7755e039ab89a71f8076e57a166014db4  previous.apk
+          06789ba9eaa27274deffbe047da74efde97ad4b4111291296e5771d3e78746a6  europee.aura.horizon.global.apk' | sha256sum -c
+          bash verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-91-Account
+          path: |
+            verify91/*.xml
+            verify91/*.png
+            verify91/results.log
