@@ -1,0 +1,54 @@
+name: Aura Music 8.4.6 (97) · Android test release
+on:
+  push:
+    branches: [release-8.4.6-android]
+    paths: ['.github/workflows/release97.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and reconstruct signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fL 'https://github.com/ryzn-eu/AuraEU/releases/download/8.4.5/europee.aura.horizon.global.apk' -o previous92.apk
+          apk=europee.aura.horizon.global.apk
+          zstd -d --long=30 --patch-from=previous92.apk release97/patch.zst -o "$apk"
+          echo '62cd1ebb0e5352a8563849975889c0d276b83298a64557919771cbe5c527a1c4  europee.aura.horizon.global.apk' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          unzip -tq "$apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$apksigner"
+          "$apksigner" verify --print-certs "$apk" | tee signer.txt
+          grep -F 'a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc' signer.txt
+          test "$(stat -c %s "$apk")" = 41342260
+      - name: Publish after checking both uploaded assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = 8.4.5
+          if gh release view 8.4.6 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release 8.4.6 already exists; refusing to overwrite it.' >&2
+            exit 1
+          fi
+          cat > notes.txt <<'NOTES'
+          ## Android · build 97
+          Home più spaziosa. Il player precede le quattro azioni e il banner di Capodanno. Il titolo Selezioni rapide precede la griglia originale. Il totale degli ascolti segue i consigli e precede le playlist.
+          Barra superiore più compatta con il tema originale. La freccia in Ricerca e nei risultati torna direttamente alla Home.
+          Build di prova con firma AOSP TestKey pubblica.
+          NOTES
+          apk=europee.aura.horizon.global.apk
+          gh release create 8.4.6 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title 'Aura Music 8.4.6 (97) · Android · Build di prova' --notes-file notes.txt "$apk" SHA256SUMS
+          mkdir published
+          gh release download 8.4.6 --repo "$GITHUB_REPOSITORY" --pattern "$apk" --pattern SHA256SUMS --dir published
+          (cd published && sha256sum -c SHA256SUMS)
+          cmp "$apk" "published/$apk"
+          cmp SHA256SUMS published/SHA256SUMS
+          gh release edit 8.4.6 --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = 8.4.6
