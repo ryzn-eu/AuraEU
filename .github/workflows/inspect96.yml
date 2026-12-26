@@ -1,0 +1,21 @@
+name: Inspect emulator header
+on:
+  push:
+    branches: [release-8.4.5-android]
+    paths: ['.github/workflows/inspect96.yml']
+permissions:
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android96-diagnostics
+          run-id: 52024323187
+          github-token: ${{ github.token }}
+      - run: |
+          for f in home.png chat.png; do
+            echo "frame=$f"
+            base64 "$f" | sed 's/^/IMAGE96=/'
+          done
