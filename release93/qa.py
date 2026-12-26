@@ -91,7 +91,10 @@ try:
   launch();clear_dialogs();ns=ui(theme+'-account-start');account=find(ns,'Account',exact=True)
   assert account is not None,'Missing Account';tap(account)
   ns=dialog(theme+'-account')
-  assert find(ns,'Impostazioni'),'Settings missing in Account'
+  # Android 14 WebView exposes only a container in UIAutomator. Test the actual visible gear.
+  wb=bounds(next(n for n in ns if n.get('class')=='android.webkit.WebView'))
+  shell('input','tap',wb[2]-75,wb[1]+68);time.sleep(4);screen(theme+'-settings')
+  settings=ui(theme+'-settings');assert find(settings,'Settings','Impostazioni'),'Account gear did not open native Settings'
   shell('input','keyevent','4');time.sleep(2);launch();clear_dialogs()
   ns,p=native_label(theme+'-chat-start','OrionBeat');ch=find(ns,'Chat',exact=True)
   assert ch is not None,'Missing Chat';tap(ch)
