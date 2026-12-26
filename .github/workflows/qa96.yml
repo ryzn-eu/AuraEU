@@ -1,8 +1,8 @@
-name: Aura Music 8.4.5 (96) · Android QA
+name: Aura Music 8.4.5 (96) · Android extended checks
 on:
   push:
-    branches: [release-8.4.5-android]
-    paths: ['.github/workflows/qa96.yml']
+    branches: [qa-8.4.5-android]
+    paths: ['.github/workflows/qa96.yml', 'release96/verify*']
 permissions:
   contents: read
 jobs:
@@ -41,7 +41,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash release96/test.sh
+          script: bash release96/verify.sh
       - name: Store diagnostic screenshots
         if: always()
         uses: actions/upload-artifact@v4
