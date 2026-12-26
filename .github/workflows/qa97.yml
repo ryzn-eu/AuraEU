@@ -1,0 +1,51 @@
+name: Aura Music 8.4.6 (97) · Android extended checks
+on:
+  push:
+    branches: [release-8.4.6-android]
+    paths: ['.github/workflows/qa97.yml', 'release97/check*']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and reconstruct signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fL 'https://github.com/ryzn-eu/AuraEU/releases/download/8.4.5/europee.aura.horizon.global.apk' -o previous92.apk
+          apk=europee.aura.horizon.global.apk
+          zstd -d --long=30 --patch-from=previous92.apk release97/patch.zst -o "$apk"
+          echo '62cd1ebb0e5352a8563849975889c0d276b83298a64557919771cbe5c527a1c4  europee.aura.horizon.global.apk' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          unzip -tq "$apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$apksigner"
+          "$apksigner" verify --print-certs "$apk" | tee signer.txt
+          grep -F 'a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc' signer.txt
+          test "$(stat -c %s "$apk")" = 41342260
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash release97/check.sh
+      - name: Store diagnostic screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android97-diagnostics
+          path: qa/
+          if-no-files-found: warn
