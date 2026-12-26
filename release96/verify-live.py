@@ -17,7 +17,7 @@ def intersect(a,b):return max(a[0],b[0])<min(a[2],b[2]) and max(a[1],b[1])<min(a
 try:
  shell('wm','size','720x1600');shell('wm','density','360');shell('cmd','uimode','night','yes');launch();clear_dialogs()
  ns,season=native_label('newyear-season','Capodanno');screen('newyear-season')
- assert find(ns,'2027'),'Missing 2027 seasonal text'
+ assert find(ns,'2027') is not None,'Missing 2027 seasonal text'
  # A silent local PCM file exercises real playback without fetching or playing commercial music.
  with wave.open('Aura-QA-Silence.wav','wb') as w:
   w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000);w.writeframes(b'\x00\x00'*(16000*180))
@@ -29,7 +29,7 @@ try:
  ns=ui('silent-player');home=find(ns,'Home',exact=True)
  if home is None:shell('input','keyevent','4');time.sleep(3)
  tap_named('home-player','Home',exact=True)
- ns=ui('mini-player');assert find(ns,'Aura-QA-Silence'),'Actual local mini-player did not appear'
+ ns=ui('mini-player');assert find(ns,'Aura-QA-Silence') is not None,'Actual local mini-player did not appear'
  screen('mini-player-home')
  for key in ['Il tuo ascolto totale','Aura AI']:
   ns,p=native_label('mini-'+key.replace(' ','-'),key)

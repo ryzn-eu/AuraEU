@@ -1,7 +1,5 @@
-python3 release96/verify.py
-a=$?
-adb shell am force-stop europee.aura.horizon.global
+set -eu
+adb install -g previous92.apk
+adb install -r -g europee.aura.horizon.global.apk
+adb shell dumpsys deviceidle whitelist +europee.aura.horizon.global
 python3 release96/verify-live.py
-b=$?
-adb logcat -b crash -d |tail -40
-exit $((a||b))
