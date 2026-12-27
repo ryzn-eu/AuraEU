@@ -10,3 +10,5 @@ La Home usa il metodo di ricerca della scheda Brani e conserva gli oggetti SongI
 - Avviare online, confrontare Aura+ e le griglie con le stesse ricerche nella scheda Brani. Controllare miniature, artisti e riproduzione.
 - Confrontare Aura Exclusive con la playlist e verificare le corrispondenze tra titoli e file PNG.
 - Chiudere e riaprire offline per provare la cache. Ripetere online il giorno successivo per verificare il rinnovo.
+
+La volpe viene ridotta del 5,6% attorno al centro. La lettura HTTP usa 40 secondi e Aura AI distingue sessione scaduta, timeout e limite HTTP 429.

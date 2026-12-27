@@ -58,3 +58,53 @@ Path('smali_classes7/HomeContinuation.smali').write_text('''.class public final 
     return-object p1
 .end method
 ''')
+from pathlib import Path
+p=Path('smali_classes5/NativeHome.smali')
+s=p.read_text()
+assert s.count('const/16 v0, -0x63c0')==1
+p.write_text(s.replace('const/16 v0, -0x63c0','const v0, 0x9c40'))
+p=Path('smali_classes7/Brand98.smali')
+s=p.read_text()
+anchor='    :cond_3\n    iget-object v0, v8, LFox;->mode:'
+assert s.count(anchor)==1
+p.write_text(s.replace(anchor,'''    :cond_3
+    # Shrink only the fox around its centre, keeping the wordmark unchanged.
+    const v2, 0x3f71a9fc
+    const/high16 v3, 0x430a0000
+    const/high16 v4, 0x41e00000
+    invoke-virtual {v9, v2, v2, v3, v4}, Landroid/graphics/Canvas;->scale(FFFF)V
+    iget-object v0, v8, LFox;->mode:'''))
+p=Path('smali_classes6/AuraChat.smali')
+s=p.read_text()
+i=s.index('.field ')
+s=s[:i]+'.field private volatile requestError:Ljava/lang/String;\n'+s[i:]
+i=s.index('    const-string v3, "Non riesco a collegarmi.')
+s=s[:i]+'    iget-object v3, p0, LAuraChat;->requestError:Ljava/lang/String;'+s[s.index('\n',i):]
+i=s.index('    move-exception p2',s.index('.method synthetic lambda$ask$14'))
+j=s.index('    iget-object p2, p0',i)
+s=s[:j]+'''    invoke-virtual {p2}, Ljava/lang/Throwable;->getMessage()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "HTTP 429"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :auth_check
+    const-string v1, "Limite di richieste raggiunto (429). Riprova più tardi."
+    goto :err_ready
+    :auth_check
+    const-string v1, "HTTP 401"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :time_check
+    const-string v1, "Sessione non valida (401). Accedi di nuovo ad Aura Music."
+    goto :err_ready
+    :time_check
+    instance-of v2, p2, Ljava/net/SocketTimeoutException;
+    if-eqz v2, :other_error
+    const-string v1, "Aura AI ha impiegato troppo tempo a rispondere. Riprova."
+    goto :err_ready
+    :other_error
+    const-string v1, "Aura AI non disponibile. Controlla la rete e l’account, poi riprova."
+    :err_ready
+    iput-object v1, p0, LAuraChat;->requestError:Ljava/lang/String;
+''' +s[j:]
+p.write_text(s)
