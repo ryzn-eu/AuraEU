@@ -1,0 +1,83 @@
+name: Aura Music 8.4.7 (98) • iPhone and Horizon Engine
+on:
+  push:
+    branches: [release-8.4.7-ios]
+    paths: ['.github/workflows/music-ios98.yml', 'ios98/build.sh']
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.repository == 'ryzn-eu/AuraEU' && github.event.repository.private == false
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: ios98
+      - name: Prepare tools
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 2 --max-time 120 https://github.com/FiloSottile/age/releases/download/v1.2.1/age-v1.2.1-darwin-amd64.tar.gz -o age.tar.gz
+          echo '424e1d64438a730626540b2e01e98d132a64214442ca9465b3e82336d12e633e  age.tar.gz' | shasum -a 256 -c -
+          tar xzf age.tar.gz
+          curl -fsSL --retry 2 --max-time 120 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o xcodegen.zip
+          echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip' | shasum -a 256 -c -
+          unzip -q xcodegen.zip
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Publish one-time public recipient for this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          umask 077
+          age-keygen -o "$RUNNER_TEMP/identity" 2>/dev/null
+          recipient=$(age-keygen -y "$RUNNER_TEMP/identity")
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/ios98/$GITHUB_RUN_ID.pub" -f branch="$GITHUB_REF_NAME" -f message="Public build recipient for iOS run $GITHUB_RUN_ID" -f content="$(echo "$recipient" | base64)" --jq .commit.sha
+      - name: Verify encrypted source package
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          for i in {1..70}; do
+            if curl -fsL --max-time 25 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/ios98/$GITHUB_RUN_ID.age?attempt=$i" -o delivery.age; then break; fi
+            sleep 7
+          done
+          age -d -i identity -o input.tgz delivery.age
+          rm -f identity
+          echo 'ccc07e9405792753d27055e21f5574cce614ae1948194050d0968fc43fd7e9bb  input.tgz' | shasum -a 256 -c -
+          mkdir -p project
+          cd project
+          tar xzf ../input.tgz
+
+      - name: Test Swift and compile for iPhone
+        run: bash ios98/build.sh
+      - name: Smoke test on iPhone simulator
+        run: bash ios98/simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AuraMusic-iOS-98
+          path: ${{ runner.temp }}/delivery/
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Attach verified iPhone build to existing Android 98 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/delivery"
+          repo="$GITHUB_REPOSITORY"
+          file=AuraMusic-8.4.7-98-test
+          for i in {1..65};do if gh release view 8.4.7 --repo "$repo" > /dev/null 2>&1;then break;fi;sleep 10;done
+          test "$(gh api "repos/$repo/releases/latest" --jq .tag_name)" = 8.4.7
+          shasum -a 256 -c "$file.sha256"
+          gh release upload 8.4.7 "$file.ipa" "$file.sha256" --repo "$repo"
+          gh release download 8.4.7 --repo "$repo" -p "$file.ipa" -p "$file.sha256" -D verify
+          cd verify
+          shasum -a 256 -c "$file.sha256"
+          unzip -tq "$file.ipa"
