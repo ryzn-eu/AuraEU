@@ -1,0 +1,14 @@
+name: Aura Music 98 · YouTube Music metadata checks
+on:
+  push:
+    branches: [release-8.4.7-android]
+    paths: ['release98/catalog.py']
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 release98/catalog.py
