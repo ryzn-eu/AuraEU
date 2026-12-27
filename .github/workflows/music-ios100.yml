@@ -8,7 +8,7 @@ permissions:
 jobs:
   package:
     if: github.repository == 'ryzn-eu/AuraEU' && github.event.repository.private == false
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
@@ -21,8 +21,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 2 --max-time 120 https://github.com/FiloSottile/age/releases/download/v1.2.1/age-v1.2.1-darwin-arm64.tar.gz -o age.tar.gz
-          echo 'cf79875bd5970dc2dac60c87fa50cee1ff1f9a41b0eb273f65e174aff37c367a  age.tar.gz' | shasum -a 256 -c -
+          curl -fsSL --retry 2 --max-time 120 https://github.com/FiloSottile/age/releases/download/v1.2.1/age-v1.2.1-darwin-amd64.tar.gz -o age.tar.gz
+          echo '424e1d64438a730626540b2e01e98d132a64214442ca9465b3e82336d12e633e  age.tar.gz' | shasum -a 256 -c -
           tar xzf age.tar.gz
           curl -fsSL --retry 2 --max-time 120 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o xcodegen.zip
           echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip' | shasum -a 256 -c -
@@ -48,7 +48,7 @@ jobs:
           done
           age -d -i identity -o input.tgz delivery.age
           rm -f identity
-          echo '1f8927d8ff8db108007783427536850506fbd8ebd01ae63c261ce18b4ee68d41  input.tgz' | shasum -a 256 -c -
+          echo '6299533c6aa5a5f0da6e9cec72a858e4f06b54f4271c7b68a654e4de60b17839  input.tgz' | shasum -a 256 -c -
           mkdir -p project
           cd project
           tar xzf ../input.tgz
