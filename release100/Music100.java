@@ -160,6 +160,16 @@ final class Music100 {
         }
         return out;
     }
+    static boolean fits(int index,String title){
+        String text=title.toLowerCase(Locale.ROOT);
+        if(text.matches(".*(karaoke|tribute to|\\bhours?\\b|nonstop|sped up|nightcore|slowed|megamix).*"))return false;
+        switch(index){
+            case 1:return text.matches(".*(chill|acoustic|unplugged|soft|calm|relax|acustic).*");
+            case 2:return text.matches(".*(dance|workout|energy|running|remix|gym|cardio).*");
+            case 3:return text.matches(".*(lo-fi|lofi|study|piano|focus|instrumental|ambient).*");
+            default:return false;
+        }
+    }
     static final String[] tags={"hits","acoustic chill","workout energy","lofi piano focus","pop","rap","rock","indie"};
     static JSONArray feed(int index,int day){
         readTaste();
@@ -168,16 +178,22 @@ final class Music100 {
         if(index==0&&holiday(day))rows=christmas();
         else{
             Taste t=taste;
-            String seed=t.seeds.isEmpty()?"":t.seeds.get(Math.floorMod(day+index,Math.min(5,t.seeds.size())));
-            if(!seed.isEmpty()){
-                List<wh2> custom=search(seed+" "+tags[index]);
-                for(wh2 s:custom){
+            String[] generic={"hit del momento","chill acoustic songs","workout energy hits","lofi piano focus","pop italiano hit","rap italiano hit","rock hits Italia","indie italiano hit"};
+            List<wh2> base=search(generic[index]);
+            Set<String> relevant=new HashSet<>();
+            for(wh2 s:base)relevant.add(norm(HomeRank.artist(s)));
+            List<String> seeds=new ArrayList<>(t.seeds);
+            seeds.removeIf(x->!relevant.contains(norm(x)));
+            if(seeds.isEmpty()&&index<4)seeds.addAll(t.seeds);
+            if(!seeds.isEmpty()){
+                String seed=seeds.get(Math.floorMod(day+index,Math.min(5,seeds.size())));
+                for(wh2 s:search(seed+" "+tags[index])){
                     if(rows.size()>=4)break;
-                    if(index==0||!norm(HomeRank.artist(s)).equals(norm(seed))||s.a.a.toLowerCase(Locale.ROOT).matches(".*(acoustic|piano|lofi|workout|remix|unplugged).*"))rows.add(s);
+                    boolean inGenre=relevant.contains(norm(HomeRank.artist(s)));
+                    if(index==0 || (index<4?fits(index,s.a.a):inGenre))rows.add(s);
                 }
             }
-            String[] generic={"hit del momento","chill acoustic","canzoni allenamento","lofi focus","pop italiano hit","rap italiano hit","rock hits Italia","indie italiano hit"};
-            rows.addAll(search(generic[index]));
+            rows.addAll(base);
         }
         Set<String> seen=new HashSet<>();
         for(wh2 s:rows)if(seen.add(s.a()))json.put(pm2.d.b(uh2.a,s));

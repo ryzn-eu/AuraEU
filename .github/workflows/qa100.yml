@@ -20,7 +20,7 @@ jobs:
           curl --retry 3 -fL 'https://github.com/ryzn-eu/AuraEU/releases/download/8.4.8/europee.aura.horizon.global.apk' -o previous92.apk
           apk=europee.aura.horizon.global.apk
           zstd -d --long=30 --patch-from=previous92.apk release100/patch.zst -o "$apk"
-          echo '2ffab56d659fe3258c13df77b86bed7101834de0f634bdd67ba0eae177dee10c  europee.aura.horizon.global.apk' > SHA256SUMS
+          echo '18b7739b3a691fa1487ab4d54cb9c54adf2a4ed82a3571938811e854dabfc2d4  europee.aura.horizon.global.apk' > SHA256SUMS
           sha256sum -c SHA256SUMS
           unzip -tq "$apk"
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"

@@ -6,7 +6,7 @@ def capture(name):
  screen(name)
  if True:
   raw=base64.b64encode((Q/(name+".png")).read_bytes()).decode()
-  for i in range(0,len(raw),3000): print("PIX"+name+"="+raw[i:i+3000])
+  for i in range(0,len(raw),500): print("PIX"+name+"="+raw[i:i+500])
  return ns
 try:
  shell('wm','size','780x1688');shell('wm','density','320')
@@ -16,7 +16,7 @@ try:
  assert 'versionCode=100' in shell('dumpsys','package',PKG)
  tap(find(ns,'Discover','Scopri',exact=True)); time.sleep(10)
  ns=capture('disc')
- assert find(ns,'Tendenze Spotify')
+ assert find(ns,'Tendenze Spotify') is not None
  top=find(ns,'Top 50')
  if top is not None:
   tap(top);time.sleep(10)
@@ -31,8 +31,8 @@ try:
  for i in range(3):
   swipe(20,1320,560)
   ns=capture('below'+str(i))
-  if find(ns,'Album affini','Nuovi album'):break
- if find(ns,'Album affini','Nuovi album'):
+  if find(ns,'Album affini','Nuovi album') is not None:break
+ if find(ns,'Album affini','Nuovi album') is not None:
   swipe(20,1280,640); ns=capture('albums')
   btn=find(ns,'Album affini','Nuovi album')
   if btn is not None and bounds(btn)[3]<1160:
@@ -42,7 +42,7 @@ try:
  for i in range(7):
   swipe(22,1260,590)
   ns=ui('s'+str(i))
-  if find(ns,'Aura Exclusive','Christmas','Natale'):
+  if find(ns,'Aura Exclusive','Christmas','Natale') is not None:
    capture('season');break
  assert find(ns,'Home',exact=True) is not None
 finally:

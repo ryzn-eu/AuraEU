@@ -7,7 +7,7 @@ with ZipFile('base.apk') as old, ZipFile('unsigned.apk','w') as new:
  for info in old.infolist():
   f=info.filename
   if f in ('META-INF/TESTKEY.SF','META-INF/TESTKEY.RSA','META-INF/MANIFEST.MF','assets/fox/daily.json'):continue
-  if f in ('classes.dex','classes5.dex','classes6.dex','classes7.dex'):
+  if f in ('classes.dex','classes3.dex','classes5.dex','classes6.dex','classes7.dex'):
    data=Path('unpack/build/apk',f).read_bytes()
    assert struct.unpack_from('<I',data,32)[0]==len(data)
   elif f=='AndroidManifest.xml':data=Path('unpack',f).read_bytes()
