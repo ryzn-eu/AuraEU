@@ -39,3 +39,7 @@ Path('smali_classes7/ExclusiveReady.smali').write_text('''.class public final LE
     return-void
 .end method
 ''')
+# Keep independent shelves and cached songs visible when Quick picks fails.
+p=Path('smali/e42.smali')
+slot='    invoke-static {v5}, LBeamLayout;->slot(Lxv1;)V'
+p.write_text(p.read_text().replace(slot,slot+'\n\n    invoke-static {v0, v5}, LAuraSection;->draw(Le42;Lxv1;)V'))

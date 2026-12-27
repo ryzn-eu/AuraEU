@@ -35,7 +35,7 @@ try:
  for i in range(13):
   swipe(15,1310,525)
   ns=ui('section'+str(i))
-  print('LABELS',i,[label(n)[:55] for n in ns if label(n)][:26],flush=True)
+  print('LABELS',i,[label(n)[:55] for n in ns if label(n)][:50],flush=True)
   match=[x for x in targets if find(ns,x,exact=True) is not None]
   if any(k not in seen for k in match):
    capture('music'+str(i))

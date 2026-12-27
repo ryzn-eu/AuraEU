@@ -20,14 +20,14 @@ jobs:
           curl --retry 3 -fL 'https://github.com/ryzn-eu/AuraEU/releases/download/8.4.7/europee.aura.horizon.global.apk' -o previous92.apk
           apk=europee.aura.horizon.global.apk
           zstd -d --long=30 --patch-from=previous92.apk release99/patch.zst -o "$apk"
-          echo 'a682ffab7de1842ae96fbfbcae27145e943192de0fae3c52c568b688e6f2ba33  europee.aura.horizon.global.apk' > SHA256SUMS
+          echo 'b9dbc690526b3a91225dfd28c315a869b7cb110f7679ced0d47ba0e63c2e73f8  europee.aura.horizon.global.apk' > SHA256SUMS
           sha256sum -c SHA256SUMS
           unzip -tq "$apk"
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           test -x "$apksigner"
           "$apksigner" verify --print-certs "$apk" | tee signer.txt
           grep -F 'a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc' signer.txt
-          test "$(stat -c %s "$apk")" = 42993092
+          test "$(stat -c %s "$apk")" = 42993093
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
