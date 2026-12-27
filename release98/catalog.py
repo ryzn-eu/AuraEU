@@ -16,29 +16,16 @@ def extract(x,path=""):
    else:yield from extract(o,path)
 def meta(q):
  c=dict(clientName="WEB_REMIX",clientVersion="1.20220606.03.00",hl="it",platform="DESKTOP",gl="IT")
- if q=='charts':route='browse';data={'browseId':'FEmusic_charts','formData':{'selectedValues':['IT']}}
+ if q.startswith('VL'):route='browse';data={'browseId':q}
  else:route='search';data={'query':q,'params':'EgWKAQIIAWoOEAMQBBAJEAoQBRAQEBU='}
  for domain in ('music.youtube.com','youtubei.googleapis.com'):
   try:
    url=urllib.request.Request('https://'+domain+'/youtubei/v1/'+route,headers={'Origin':'https://music.youtube.com','X-Origin':'https://music.youtube.com','X-YouTube-Client-Name':'67','X-YouTube-Client-Version':c['clientVersion'],'Content-Type':'application/json','User-Agent':'Mozilla/5.0'},data=json.dumps({'context':{'client':c},**data}).encode())
    r=urllib.request.urlopen(url,timeout=12);s=r.read().decode()
-   def walk(x):
-    if isinstance(x,list):
-     for i in x:walk(i)
-    elif isinstance(x,dict):
-     for k,o in x.items():
-      if k in ['musicCarouselShelfRenderer','musicShelfRenderer','musicTwoRowItemRenderer','musicResponsiveListItemRenderer']:
-       if k not in seen or k in ['musicCarouselShelfRenderer','musicTwoRowItemRenderer']:
-        seen.add(k)
-        print(k, str(o.get('header',o.get('flexColumns',o.get('title'))))[:900],str(o.get('navigationEndpoint',{}))[:420],re.findall(r'"(?:videoId|playlistId|browseId)":\s*"([^"]+)"',json.dumps(o))[:9])
-      walk(o)
-   seen=set()
-   walk(json.loads(s));break
+   rows=list(extract(json.loads(s)))
+   print(q,domain,len(rows),s.count('musicResponsiveListItemRenderer'),s.count('musicTwoRowItemRenderer'),s.count('musicMultiRowListItemRenderer'))
+   if len(rows)>0:
+    print('META='+base64.b64encode(json.dumps([q,rows[:32]]).encode()).decode())
+    break
   except Exception as e: print(q,str(e)[:100])
-meta('charts')
-for site in ('https://www.youtube.com/','https://music.youtube.com/','https://www.youtube.com/sw.js_data'):
- try:
-  r=urllib.request.urlopen(urllib.request.Request(site,headers={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36'}),timeout=10)
-  s=r.read().decode()
-  print('REGION',site,len(s),re.findall(r'"(?:GL|gl|countryCode)"\s*:\s*"([A-Z]{2})"',s)[:3])
- except Exception as e:print(e)
+with concurrent.futures.ThreadPoolExecutor(4) as pool:list(pool.map(meta,['pop italiano hit','rap italiano hit','dance hits Italia','VLOLAK5uy_lOjIgcbrxv7bPplDRWt5bu9jLuye6bA8A','VLPL4fGSI1pDJn4BS_9asdKGOdwGJr-5JJVu','indie italiano hit','rock hits Italia','latino hits Italia']))
