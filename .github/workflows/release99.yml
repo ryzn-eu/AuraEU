@@ -20,7 +20,7 @@ jobs:
           curl --retry 3 -fL 'https://github.com/ryzn-eu/AuraEU/releases/download/8.4.7/europee.aura.horizon.global.apk' -o previous92.apk
           apk=europee.aura.horizon.global.apk
           zstd -d --long=30 --patch-from=previous92.apk release99/patch.zst -o "$apk"
-          echo 'b9dbc690526b3a91225dfd28c315a869b7cb110f7679ced0d47ba0e63c2e73f8  europee.aura.horizon.global.apk' > SHA256SUMS
+          echo '6ef09d7b5eb51723d8fc4a13632356c4e1efc30063986eac04b0bb142afe1079  europee.aura.horizon.global.apk' > SHA256SUMS
           sha256sum -c SHA256SUMS
           unzip -tq "$apk"
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
@@ -28,7 +28,7 @@ jobs:
           "$apksigner" verify --print-certs "$apk" | tee signer.txt
           grep -F 'a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc' signer.txt
           test "$(stat -c %s "$apk")" = 42993093
-          test "$(gh api repos/ryzn-eu/AuraEU/releases/499013746 --jq '[(.draft|tostring),.tag_name,.target_commitish]|join(" ")')" = 'true 8.4.8 e7669385c5761ea4a1e3dc02a64d292943ae7f77'
+          test "$(gh api repos/ryzn-eu/AuraEU/releases/499013746 --jq '[(.draft|tostring),.tag_name,.target_commitish]|join(" ")')" = 'true 8.4.8 cbd27addc0044e30dfbc164c56fea84ab1477b8d'
           gh release upload 8.4.8 --clobber "$apk" SHA256SUMS
           gh release download 8.4.8 --pattern "$apk" --pattern SHA256SUMS --dir check
           (cd check && sha256sum -c SHA256SUMS)

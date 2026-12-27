@@ -43,3 +43,18 @@ Path('smali_classes7/ExclusiveReady.smali').write_text('''.class public final LE
 p=Path('smali/e42.smali')
 slot='    invoke-static {v5}, LBeamLayout;->slot(Lxv1;)V'
 p.write_text(p.read_text().replace(slot,slot+'\n\n    invoke-static {v0, v5}, LAuraSection;->draw(Le42;Lxv1;)V'))
+# The bridge must forward a completed Result without re-entering the search state machine.
+p=Path('smali_classes7/HomeSearch.smali')
+p.write_text(p.read_text().replace('new-instance v4, Lz35;', 'new-instance v4, LHomeContinuation;').replace('invoke-direct {v4, v0}, Lsp0;', 'invoke-direct {v4, v0}, LHomeContinuation;'))
+Path('smali_classes7/HomeContinuation.smali').write_text('''.class public final LHomeContinuation;
+.super Lsp0;
+.method public constructor <init>(Lnp0;)V
+    .locals 0
+    invoke-direct {p0, p1}, Lsp0;-><init>(Lnp0;)V
+    return-void
+.end method
+.method public j(Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 0
+    return-object p1
+.end method
+''')
