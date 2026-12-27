@@ -1,0 +1,55 @@
+name: Aura Music 8.4.7 (98) · Android test release
+on:
+  push:
+    branches: [release-8.4.7-android]
+    paths: ['.github/workflows/release98.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and reconstruct signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fL 'https://github.com/ryzn-eu/AuraEU/releases/download/8.4.6/europee.aura.horizon.global.apk' -o previous92.apk
+          apk=europee.aura.horizon.global.apk
+          zstd -d --long=30 --patch-from=previous92.apk release98/patch.zst -o "$apk"
+          echo '3f60937aef75b1153e94573860753edff7cd3576a3fd007dfc6ee3ef66a51283  europee.aura.horizon.global.apk' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          unzip -tq "$apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$apksigner"
+          "$apksigner" verify --print-certs "$apk" | tee signer.txt
+          grep -F 'a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc' signer.txt
+          test "$(stat -c %s "$apk")" = 42997396
+      - name: Publish after checking both uploaded assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = 8.4.6
+          if gh release view 8.4.7 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release 8.4.7 already exists; refusing to overwrite it.' >&2
+            exit 1
+          fi
+          cat > notes.txt <<'NOTES'
+          ## Android · build 98
+          Il nuovo logo Aura affianca la volpina. La volpina reagisce a riproduzione, pausa, preferiti e mood della selezione.
+          Aura+ mostra otto brani di Natale fino al 10 gennaio 2027 incluso. Dall’11 gennaio usa le classifiche locali di YouTube Music. Aura Exclusive conserva la sua playlist.
+          Dopo il banner Aura AI arrivano le griglie Relax, Energia, Concentrazione, Pop, Rap, Rock e Indie. I contenuti si aggiornano ogni giorno in base al Paese indicato da YouTube, con l’Italia come riferimento se il Paese non è disponibile.
+          La freccia di ricerca torna direttamente alla Home. Build di prova con firma AOSP TestKey pubblica.
+          NOTES
+          apk=europee.aura.horizon.global.apk
+          gh release create 8.4.7 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title 'Aura Music 8.4.7 (98) · Android · Build di prova' --notes-file notes.txt "$apk" SHA256SUMS
+          mkdir published
+          gh release download 8.4.7 --repo "$GITHUB_REPOSITORY" --pattern "$apk" --pattern SHA256SUMS --dir published
+          (cd published && sha256sum -c SHA256SUMS)
+          cmp "$apk" "published/$apk"
+          cmp SHA256SUMS published/SHA256SUMS
+          gh release edit 8.4.7 --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = 8.4.7
