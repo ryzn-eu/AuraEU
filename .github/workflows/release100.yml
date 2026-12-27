@@ -1,0 +1,34 @@
+name: Aura Music 8.4.9 (100) · Android verified draft
+on:
+  push:
+    branches: [release-8.4.9-android]
+    paths: ['.github/workflows/release100.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and reconstruct signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fL 'https://github.com/ryzn-eu/AuraEU/releases/download/8.4.8/europee.aura.horizon.global.apk' -o previous92.apk
+          apk=europee.aura.horizon.global.apk
+          zstd -d --long=30 --patch-from=previous92.apk release100/patch.zst -o "$apk"
+          echo '2d78544ce97a0a6274a666531d60596288bc3b582a5b8152fe7cb7649808536e  europee.aura.horizon.global.apk' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          unzip -tq "$apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$apksigner"
+          "$apksigner" verify --print-certs "$apk" | tee signer.txt
+          grep -F 'a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc' signer.txt
+          test "$(stat -c %s "$apk")" = 44639887
+          gh release create 8.4.9 --target "$GITHUB_SHA" --draft --title 'Aura Music 8.4.9 (100) · Android · Build di prova' --notes-file release100/notes.md "$apk" SHA256SUMS
+          gh release download 8.4.9 --pattern "$apk" --pattern SHA256SUMS --dir check
+          (cd check && sha256sum -c SHA256SUMS)
+          cmp "$apk" "check/$apk"
