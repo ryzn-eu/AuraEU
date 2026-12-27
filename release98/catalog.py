@@ -22,14 +22,23 @@ def meta(q):
   try:
    url=urllib.request.Request('https://'+domain+'/youtubei/v1/'+route,headers={'Origin':'https://music.youtube.com','X-Origin':'https://music.youtube.com','X-YouTube-Client-Name':'67','X-YouTube-Client-Version':c['clientVersion'],'Content-Type':'application/json','User-Agent':'Mozilla/5.0'},data=json.dumps({'context':{'client':c},**data}).encode())
    r=urllib.request.urlopen(url,timeout=12);s=r.read().decode()
-   rows=list(extract(json.loads(s)))
-   print(q,domain,len(rows),s.count('musicResponsiveListItemRenderer'),s.count('musicTwoRowItemRenderer'),s.count('musicMultiRowListItemRenderer'))
-   if len(rows)>0:
-    print('META='+base64.b64encode(json.dumps([q,rows[:32]]).encode()).decode())
-    break
+   def walk(x):
+    if isinstance(x,list):
+     for i in x:walk(i)
+    elif isinstance(x,dict):
+     for k,o in x.items():
+      if k in ['musicCarouselShelfRenderer','musicShelfRenderer','musicTwoRowItemRenderer','musicResponsiveListItemRenderer']:
+       if k not in seen or k in ['musicCarouselShelfRenderer','musicTwoRowItemRenderer']:
+        seen.add(k)
+        print(k, str(o.get('header',o.get('flexColumns',o.get('title'))))[:900],str(o.get('navigationEndpoint',{}))[:420],re.findall(r'"(?:videoId|playlistId|browseId)":\s*"([^"]+)"',json.dumps(o))[:9])
+      walk(o)
+   seen=set()
+   walk(json.loads(s));break
   except Exception as e: print(q,str(e)[:100])
-with concurrent.futures.ThreadPoolExecutor(4) as pool:list(pool.map(meta,['Christmas hits','charts','chill acoustic','workout energy','lofi focus','canzoni di Natale','Christmas songs','relax music','canzoni allenamento','focus studying music']))
-try:
- s=urllib.request.urlopen(urllib.request.Request('https://music.youtube.com/',headers={'User-Agent':'Mozilla/5.0'}),timeout=10).read().decode()
- print('REGION',re.findall(r'"(?:GL|gl)"\s*:\s*"([A-Z]{2})"',s)[:3])
-except Exception as e:print(e)
+meta('charts')
+for site in ('https://www.youtube.com/','https://music.youtube.com/','https://www.youtube.com/sw.js_data'):
+ try:
+  r=urllib.request.urlopen(urllib.request.Request(site,headers={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36'}),timeout=10)
+  s=r.read().decode()
+  print('REGION',site,len(s),re.findall(r'"(?:GL|gl|countryCode)"\s*:\s*"([A-Z]{2})"',s)[:3])
+ except Exception as e:print(e)
