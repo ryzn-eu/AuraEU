@@ -167,7 +167,7 @@ final class Discover100 {
             int i=0;
             for(zg2 a:albums.values()){
                 if(i%2==0)AuraUi.layout(c,AuraUi.pad(AuraUi.wide(AuraUi.M),gutter,6),true,false);
-                sk2.b(a,w/2-10,click(AuraUi.pad(AuraUi.weight(),4,0),a.a.a,()->h.t.invoke(a)),true,c,0xc00,0);
+                sk2.b(a,w/2-10,click(AuraUi.pad(AuraUi.weight(),4,0),a.a.a,()->h.t.invoke(a.a())),true,c,0xc00,0);
                 if(++i%2==0)c.q(true);
                 if(i>=6)break;
             }

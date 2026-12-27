@@ -23,10 +23,17 @@ try:
  tap(find(ns,'Discover','Scopri',exact=True)); time.sleep(8)
  ns=capture('disc')
  assert find(ns,'Tendenze Spotify') is not None
- top=find(ns,'Top 50')
- if top is not None:
-  tap(top);time.sleep(7)
-  swipe(20,1280,575); ns=capture('top')
-  assert find(ns,'Home',exact=True) is not None
+ for i in range(6):
+  btn=find(ns,'Album affini','Nuovi album')
+  if btn is not None and bounds(btn)[3]<1160:
+   capture('albums')
+   shell('input','tap',150,bounds(btn)[3]+100);time.sleep(4)
+   capture('detail')
+   break
+  swipe(20,1260,610)
+  ns=ui('a'+str(i))
+ else:raise AssertionError('missing albums')
 finally:
- print(adb('logcat','-b','crash','-d',check=False).decode()[-4000:])
+ crash=adb('logcat','-b','crash','-d',check=False).decode()
+ print(crash[:3000])
+ assert 'FATAL EXCEPTION' not in crash
