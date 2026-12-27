@@ -1,9 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 cd "$RUNNER_TEMP/project/AuraIOS"
-udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for k,devices in sorted(json.load(sys.stdin)["devices"].items(),reverse=True) if "iOS" in k for d in devices if "iPhone" in d["name"]))')
+udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for k,devices in sorted(json.load(sys.stdin)["devices"].items(),key=lambda x: ("iOS-18" in x[0],x[0]),reverse=True) if "iOS" in k for d in devices if "iPhone" in d["name"] and "Pro Max" not in d["name"]))')
 echo "Preparing iPhone"; xcrun simctl boot "$udid" &
-xcodebuild -quiet -project AuraIOS.xcodeproj -scheme AuraIOS -configuration Debug -destination "id=$udid" -derivedDataPath simulator-build ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf build > "$RUNNER_TEMP/sim.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/sim.log" |cut -c1-200|head; exit 1; }
+xcodebuild -quiet -project AuraIOS.xcodeproj -scheme AuraIOS -configuration Debug -destination "id=$udid" -derivedDataPath simulator-build ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO SWIFT_COMPILATION_MODE=wholemodule DEBUG_INFORMATION_FORMAT=dwarf build > "$RUNNER_TEMP/sim.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/sim.log" |cut -c1-200|head; exit 1; }
 echo "Built simulator"; xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" simulator-build/Build/Products/Debug-iphonesimulator/AuraIOS.app
 pkg=europee.aura.horizon.ios

@@ -48,7 +48,7 @@ jobs:
           done
           age -d -i identity -o input.tgz delivery.age
           rm -f identity
-          echo 'ccc07e9405792753d27055e21f5574cce614ae1948194050d0968fc43fd7e9bb  input.tgz' | shasum -a 256 -c -
+          echo '36e8a6207ab46a703fac37b5666342a220ed14f6493382a0df47081dc386b9e0  input.tgz' | shasum -a 256 -c -
           mkdir -p project
           cd project
           tar xzf ../input.tgz
