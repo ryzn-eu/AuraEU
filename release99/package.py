@@ -18,3 +18,4 @@ with ZipFile('base.apk') as old, ZipFile('unsigned.apk','w') as new:
    n=(-(new.fp.tell()+30+len(f.encode())+4))%alignment
    info.extra=struct.pack('<HH',0xd935,n)+bytes(n)
   new.writestr(info,data)
+ new.writestr('classes8.dex',Path('rank/dex/classes.dex').read_bytes(),compress_type=8)

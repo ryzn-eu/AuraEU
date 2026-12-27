@@ -108,3 +108,19 @@ s=s[:j]+'''    invoke-virtual {p2}, Ljava/lang/Throwable;->getMessage()Ljava/lan
     iput-object v1, p0, LAuraChat;->requestError:Ljava/lang/String;
 ''' +s[j:]
 p.write_text(s)
+from pathlib import Path
+p=Path('smali_classes7/Aura98.smali')
+s=p.read_text()
+a=s.index('.method static assign(')
+s=s[:a]+s[a:].replace('const/16 v4, 0x8','const/16 v4, 0x18',1)
+p.write_text(s)
+p=Path('smali/AuraSection.smali')
+s=p.read_text()
+for i,label in enumerate(['Aura+','Relax','Energia','Concentrazione','Pop','Rap','Rock','Indie']):
+ anchor='    const-string v2, "'+label+'"'
+ assert s.count(anchor)==1
+ s=s.replace(anchor,f'''    const/4 v0, 0x{i}
+    invoke-static {{v14, v1, v0}}, LHomeRank;->select(Le42;Ljava/util/List;I)Ljava/util/List;
+    move-result-object v1
+'''+anchor)
+p.write_text(s)

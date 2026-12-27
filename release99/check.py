@@ -4,6 +4,9 @@ def capture(name):
  ns=ui(name)
  print('VIEW',name,' '.join(label(n)+str(bounds(n)) for n in ns if label(n))[:1800],flush=True)
  screen(name)
+ if name.startswith(("home","music")):
+  raw=base64.b64encode((Q/(name+".png")).read_bytes()).decode()
+  for i in range(0,len(raw),3000): print("PIX"+name+"="+raw[i:i+3000])
  return ns
 def view_home(ns):
  assert find(ns,'Home',exact=True) is not None

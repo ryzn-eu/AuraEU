@@ -12,3 +12,5 @@ La Home usa il metodo di ricerca della scheda Brani e conserva gli oggetti SongI
 - Chiudere e riaprire offline per provare la cache. Ripetere online il giorno successivo per verificare il rinnovo.
 
 La volpe viene ridotta del 5,6% attorno al centro. La lettura HTTP usa 40 secondi e Aura AI distingue sessione scaduta, timeout e limite HTTP 429.
+
+Per il modulo di ordinamento servono anche ECJ 3.39.0 (ecj.jar) e R8 8.3.37 (r8.jar) nella cartella di lavoro. HomeRank seleziona fino a otto brani dai primi 24 risultati di ogni categoria. Dà priorità all’artista preferito e agli artisti dei suggerimenti dell’app, limita le ripetizioni e riduce la precedenza di karaoke e compilazioni. I gusti restano sul dispositivo. Aura Exclusive conserva l’ordine della playlist.
