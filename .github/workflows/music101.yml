@@ -1,0 +1,53 @@
+name: Music 101 Android
+on:
+  push:
+    branches: [release-8.4.10]
+    paths: ['.github/workflows/music101.yml', 'music101/android.zst']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: music101
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          apk=europee.aura.horizon.global.apk
+          curl -fsSL --retry 3 "https://github.com/ryzn-eu/AuraEU/releases/download/8.4.9/$apk" -o old.apk
+          echo '20c454abc479cb50bef25577372819d63791177b68487b6a7537d3da051d4740  old.apk' | sha256sum -c
+          zstd -d --long=30 --patch-from=old.apk music101/android.zst -o new.apk
+          echo '70a11d3c9b3d0530ba8f30f3d09f45545c6b980200dc9652c6dd9599a9ec55d6  new.apk' | sha256sum -c
+          for x in testkey.pk8 testkey.x509.pem; do
+            curl -fsSL --retry 3 "https://android.googlesource.com/platform/build/+/refs/heads/main/target/product/security/$x?format=TEXT" | base64 -d > "$x"
+          done
+          export PATH="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1 | xargs dirname):$PATH"
+          zipalign -P 16 4 new.apk aligned.apk
+          apksigner sign --key testkey.pk8 --cert testkey.x509.pem --out "$apk" aligned.apk
+          for f in old.apk "$apk"; do
+            apksigner verify --print-certs "$f" > "$f.txt"
+            grep 'certificate SHA-256 digest:' "$f.txt" | tee "$f.cert"
+          done
+          cmp old.apk.cert "$apk.cert"
+          grep a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc "$apk.cert"
+          aapt2 dump badging "$apk" > info
+          grep "name='europee.aura.horizon.global' versionCode='101' versionName='8.4.10'" info
+          grep "application-label-it:'Musica'" info
+          sha256sum "$apk" > SHA256SUMS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/ryzn-eu/AuraEU/releases/504958709 --jq .draft)" = true
+          gh release upload 8.4.10 europee.aura.horizon.global.apk SHA256SUMS --clobber
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/100-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: bash music101/test.sh
