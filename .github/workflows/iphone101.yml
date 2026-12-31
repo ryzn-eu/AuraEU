@@ -1,0 +1,36 @@
+name: Music 101 iPhone
+on:
+  push:
+    branches: [release-8.4.10]
+    paths: ['.github/workflows/iphone101.yml', 'music101/ios.py']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: music101
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/ryzn-eu/AuraEU/releases/download/8.4.9/AuraMusic-8.4.9-100-test.ipa -o old.ipa
+          echo '12bc9ba91bf92bc9ab0320ab3eeb40c22388b03a802b8315902ca985a68da672  old.ipa' | shasum -a 256 -c
+          unzip -q old.ipa
+          python3 music101/ios.py
+          cd Payload/AuraIOS.app
+          test -x AuraIOS
+          plutil -lint Info.plist *.lproj/InfoPlist.strings > /dev/null
+          test "$(plutil -extract CFBundleDisplayName raw it.lproj/InfoPlist.strings)" = Musica
+          test "$(plutil -extract CFBundleDisplayName raw en.lproj/InfoPlist.strings)" = Music
+          cd ../..
+          zip -qry AuraMusic-8.4.10-101-test.ipa Payload
+          unzip -tq AuraMusic-8.4.10-101-test.ipa
+          shasum -a 256 AuraMusic-8.4.10-101-test.ipa > AuraMusic-8.4.10-101-test.sha256
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/ryzn-eu/AuraEU/releases/504958709 --jq .draft)" = true
+          gh release upload 8.4.10 AuraMusic-8.4.10-101-test.* --clobber
