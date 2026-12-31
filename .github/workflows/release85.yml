@@ -1,0 +1,29 @@
+name: Stage verified Aura Music 8.3.0 (85) for Quick
+on:
+  push:
+    branches: [release-8.3.0]
+    paths: ['.github/workflows/release85.yml']
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /release85/
+      - working-directory: release85
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download 8.2.9 -p '*.apk' -p '*.ipa' -D base
+          echo 'afcf08ff068487a0d0c2e03c9d980b7a832fec84f5647b1547da85d59bfc25c3  base/europee.aura.horizon.global.apk
+          d629c993fafba2a2f7c6943af73328f12106251d2a73896e2fbf40501fa5df5f  base/AuraMusic-8.2.9-84-test.ipa' | sha256sum -c -
+          zstd -d --long=30 --patch-from=base/europee.aura.horizon.global.apk android.zst -o europee.aura.horizon.global.apk
+          zstd -d --long=30 --patch-from=base/AuraMusic-8.2.9-84-test.ipa ios.zst -o AuraMusic-8.3.0-85-test.ipa
+          sha256sum -c SHA256SUMS
+          test "$(gh release view 8.3.0 --json isDraft --jq .isDraft)" = true
+          gh release upload 8.3.0 *.apk *.ipa *.gz SHA256SUMS
